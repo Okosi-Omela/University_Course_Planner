@@ -14,7 +14,6 @@ class Module:
    module_title: The title of the module for example "Foundations of Programming".
    module_credit: The number of credits for the module.
    semester: The semester in which the module is offered.
-   
    """
     
    module_code: str
@@ -30,7 +29,7 @@ class Module:
             "module_title": self.module_title,
             "module_credit": self.module_credit,
             "semester": self.semester
-        } # type: ignore
+        } 
    
    @classmethod
    def from_dict(cls, data: dict[str, Any]) -> "Module":
@@ -55,10 +54,10 @@ class Student:
    completed_modules: Shows codes of modules the student passed.
    
    """
-    
    student_id: str
    student_name: str
-   completed_modules: list[str] = field(default_factory=list)   
+   completed_modules: list[str] = field(default_factory=list)
+   schedule: dict[str, list[str]] = field(default_factory=dict)   
 
    def to_dict(self) -> dict[str, Any]:
         """Return a JSON-ready dict representation of this student"""
@@ -66,8 +65,9 @@ class Student:
         return {
             "student_id": self.student_id,
             "student_name": self.student_name,
-            "completed_modules": self.completed_modules
-        } # type: ignore
+            "completed_modules": self.completed_modules,
+            "schedule": self.schedule
+        } 
 
    @classmethod
    def from_dict(cls, data: dict[str, Any]) -> "Student":
@@ -78,7 +78,8 @@ class Student:
         return cls(
             student_id=data["student_id"],
             student_name=data["student_name"],
-            completed_modules=data["completed_modules"]
+            completed_modules=data.get("completed_modules", []),
+            schedule=data.get("schedule", {})
         )
         
 class Repository:
@@ -98,6 +99,8 @@ class Repository:
         if not self.path.exists():
             return {"modules": [], "students": []}
         text = self.path.read_text(encoding="utf-8")
+        if not text.strip():
+            return {"modules": [], "students": []}
         return json.loads(text)
     
     def save(self, data: dict[str, Any]) -> None:
@@ -127,11 +130,28 @@ class PrerequisiteGraph:
         """This will record that prerequisite must be taken before dependent."""
         self.add_module(prerequisite)
         self.add_module(dependent)
-        self.dependents[prerequisite].append(dependent)
+        if dependent not in self.dependents[prerequisite]:
+            self.dependents[prerequisite].append(dependent)
         
     def dependents_of(self, code: str) -> list[str]:
         """This will return the modules that list 'code' as a prerequisite."""
         return self.dependents.get(code, [])
+       
+    def prerequisites_of(self, code: str) -> list[str]:
+        """Return the modules that must be completed before 'code'."""
+        return [pre for pre, deps in self.dependents.items() if code in deps]
+    
+    def edges(self) -> list[list[str]]:
+        """Return every rule as a [prerequisite, dependent] pair (for saving)."""
+        return [[pre, dep] for pre, deps in self.dependents.items() for dep in deps]
+   
+    def remove_module(self, code: str) -> None:
+        """Remove a module node and every rule that mentions it."""
+        self.dependents.pop(code, None)
+        for deps in self.dependents.values():
+            if code in deps:
+                deps.remove(code)
+    
 
 def kahn_topological_sort(graph: PrerequisiteGraph) -> list[str] | None:
     """" Using Kahn's algorithm, this will repeatedly take a module whose 
@@ -144,16 +164,15 @@ def kahn_topological_sort(graph: PrerequisiteGraph) -> list[str] | None:
     """
     
     from collections import deque
-    in_degree: dict[str, int] = {}            #count how many unmet prerequisites each module has
-    for code in graph.dependents:
-        in_degree[code] = 0
+    in_degree: dict[str, int] = {code: 0 for code in graph.dependents}            
     for dependents in graph.dependents.values():
         for dependent in dependents:
             in_degree[dependent] += 1
             
-    ready = deque(code for code in in_degree if in_degree[code] == 0) #modules with no prerequisites are ready to be taken
+   #modules with no prerequisites are ready to be taken
+    ready = deque(code for code in in_degree if in_degree[code] == 0) 
             
-    order: list[str] = []                   # repeatdly take a ready module
+    order: list[str] = []                  
     while ready:
         current = ready.popleft()
         order.append(current)
@@ -174,6 +193,7 @@ class Plan:
     as the rule engine. It prevents overloading credits and ensuring prerequisites
     are repected.
     """
+   
     def __init__(
     self, 
     catalogue: dict[str, Module],
@@ -185,6 +205,7 @@ class Plan:
      """ This will set up the plan with the module catalogue, prerequisite rules,
      the student's past completed modules, and the maximun credits allowed.
      """
+    
      self.catalogue = catalogue
      self.graph = graph
      self.credit_cap = credit_cap
@@ -196,14 +217,28 @@ class Plan:
     # We need to track what the student has passed to check prerequisites, It will be empty for a new plan
      self.completed_modules = set(completed_modules) if completed_modules else set()
 
-
-    def add_semester(self, semester_name: str) -> None:
-     """ This creates an empty semester in the schedule."""
+    @classmethod
+    def for_student(
+        cls,
+        student: Student,
+        catalogue: dict[str, Module],
+        graph: PrerequisiteGraph,
+    ) -> "Plan":
     
-     if semester_name not in self.schedule:
+        """Build a Plan on top of a student's own data.
+        plan.schedule IS student.schedule (the same dict object), so every module
+        the plan accepts is stored on the student and saved with them."""
+        
+        plan = cls(catalogue, graph, student.completed_modules)
+        plan.schedule = student.schedule
+        return plan
+   
+    def add_semester(self, semester_name: str) -> None:
+        """ This creates an empty semester in the schedule."""
+   
+        if semester_name not in self.schedule:
         self.schedule[semester_name] = []
         
-
     def get_credits(self, semester_name: str) -> int:
         """Calculate the total credits currently assigned to a semester."""
         return sum(
@@ -213,6 +248,7 @@ class Plan:
 
     def check_add_module(self, semester_name: str, module_code: str) -> str | None:
         """Check whether a module can be added to a semester."""
+       
         if module_code not in self.catalogue:
             return f"Error: Module {module_code} not found in catalogue"
         if semester_name not in self.schedule:
@@ -220,20 +256,18 @@ class Plan:
 
         module = self.catalogue[module_code]
 
-        for schedule_modules in self.schedule.values():
-            if module_code in schedule_modules:
-                return f"Error: {module_code} is already scheduled"
-
-        current_credits = self.get_credits(semester_name)
-        if current_credits + module.module_credit > self.credit_cap:
+        if module_code in self.completed_modules:
+            return f"Error: {module_code} is already completed." 
+       
+        if self.get_credits(semester_name) + module.module_credit > self.credit_cap:
             return (
-                f"Error: Adding {module_code} exceeds the {self.credit_cap} "
-                f"credit cap for {semester_name}."
+                 f"Error: Adding {module_code} exceeds the {self.credit_cap} "
+                 f"credit cap for {semester_name}."
             )
-
+       
         # A prerequisite must already be completed before adding this module.
-        for prereq_code, dependents in self.graph.dependents.items():
-            if module_code in dependents and prereq_code not in self.completed_modules:
+        for prereq_code, in self.graph.prerequisites_of(module_code):
+            if prereq_code not in self.completed_modules:
                 return (
                     f"Error: {module_code} requires {prereq_code}, "
                     "which has not been completed."
@@ -241,3 +275,44 @@ class Plan:
 
         self.schedule[semester_name].append(module_code)
         return None
+       
+    
+    # The semesters a student can be planned into (used by the GUI dropdown and the CLI list).
+SEMESTER_NAMES = [f"Year {y} Semester {s}" for y in (1, 2, 3) for s in (1, 2)]
+    
+LEVEL_4 = ["CSC10083", "CSC10084", "CSC10085", "CSC10086", "CSC10087"]
+LEVEL_5 = ["CSC20109", "CSC20097", "CSC20101", "CSC20099", "CSC20079"]
+LEVEL_6 = ["CSC30091", "CSC30105", "CSC30099", "CSC30103", "CSC30095", "CSC30101"]
+    
+    
+def default_prerequisites() -> list[list[str]]:
+    """Starting rules: every Level 4 module unlocks every Level 5 module,
+    and every Level 5 module unlocks every Level 6 module."""
+ 
+    pairs = [[a, b] for a in LEVEL_4 for b in LEVEL_5]
+    pairs += [[a, b] for a in LEVEL_5 for b in LEVEL_6]
+    return pairs
+    
+def build_state(
+    data: dict[str, Any],
+) -> tuple[dict[str, Module], PrerequisiteGraph, dict[str, Student]]:
+    """Turn the loaded JSON into (catalogue, graph, students).
+    If the file has no saved prerequisites yet, the default rules are used."""
+    if "prerequisites" not in data:
+        data["prerequisites"] = default_prerequisites()
+
+    catalogue: dict[str, Module] = {}
+    graph = PrerequisiteGraph()
+    for mod_dict in data.get("modules", []):
+        module = Module.from_dict(mod_dict)
+        catalogue[module.module_code] = module
+        graph.add_module(module.module_code)
+    for prereq, dependent in data["prerequisites"]:
+        graph.add_prerequisite(prereq, dependent)
+
+    students: dict[str, Student] = {}
+    for stu_dict in data.get("students", []):
+        student = Student.from_dict(stu_dict)
+        students[student.student_id] = student
+
+    return catalogue, graph, students
