@@ -210,3 +210,19 @@ def test_plan_blocks_duplicate_module():
      plan.add_semester("Year 1 Semester 1")
      assert plan.check_add_module("Year 1 Semester 1", "CSC10083") is None
      assert plan.check_add_module("Year 1 Semester 1", "CSC10083") is not None
+
+
+def test_credit_cap_counts_the_whole_year():
+    catalogue = {
+        "CSC10001": Module("CSC10001", "Year one module", 60, "1"),
+        "CSC10002": Module("CSC10002", "Year one module", 60, "2"),
+        "CSC10003": Module("CSC10003", "Year one module", 15, "2")
+    }
+    plan = Plan(catalogue, PrerequisiteGraph())
+    plan.add_semester("Year 1 Semester 1")
+    plan.add_semester("Year 1 Semester 2")
+    
+    assert plan.check_add_module("Year 1 Semester 1", "CSC10001") is None
+    assert plan.check_add_module("Year 1 Semester 2", "CSC10002") is None
+    assert plan.check_add_module("Year 1 Semester 2", "CSC10003") is not None
+    
