@@ -25,7 +25,10 @@ from core import (
     export_state,
     semester_credits,
     students_using,
-    modules_for_semester
+    modules_for_semester,
+    suggest_plan,
+    apply_year_plan,
+    describe_plan
 )   
     
 def show_menu() -> None:
@@ -39,7 +42,9 @@ def show_menu() -> None:
     print("6. Assign Modules to a Student")
     print("7. Mark a Module as Completed")
     print("8. Save Data")
-    print("9. Quit")
+    print("9. Suggest a Study Plan")
+    print("10. Quit")
+
     
 def pick_from_list(name: str, items: list[str]) -> int | None:
     """Show a numbered list and return the chosen index, or None if cancelled."""
@@ -89,13 +94,10 @@ def show_student(student, catalogue) -> None:
     """Print what a student has completed and planned."""
     print(f"\n{student.student_name} ({student.student_id})")
     print("  Completed:", ", ".join(student.completed_modules) or "none")
-    planned = False
-    for semester, codes in student.schedule.items():
-        if codes:
-            planned = True
-            total = semester_credits(student, catalogue, semester)
-            print(f"  {semester} ({total} credits): {', '.join(codes)}")
-    if not planned:
+    lines = describe_plan(student.schedule, catalogue)
+    for line in lines:
+        print(f"  {line}")
+    if not lines:
         print("  Planned: none")
 
 
@@ -108,10 +110,9 @@ def main() -> None:
             
     while True:
         show_menu()
-        choice = input("Select an option (1 - 9): ")
+        choice = input("Select an option (1 - 10): ")
         
         if choice == "1":
-            # adds a module
             code = input("Enter module code (e.g., CSC10087): ")
             title = input("Enter module title: ")
             credits = input("Enter credits (e.g., 30): ")
@@ -190,8 +191,7 @@ def main() -> None:
                     total = semester_credits(student, catalogue, semester)
                     print(f"Success: Added {code} to {semester}. Current credits: {total}")
                 show_student(student, catalogue)
-       
-       
+        
         elif choice == "7":
             student = pick_student(students)
             if student is None:
@@ -206,21 +206,47 @@ def main() -> None:
             else:
                unsaved = True
                print(f"Success: {code} marked as completed.")
-    
-       
+         
         elif choice == "8":
             save_all(repo, data, catalogue, graph, students)
             unsaved = False
-    
-       
+
         elif choice == "9":
+            student = pick_student(students)
+            if student is None:
+                continue
+            print("Which year?")
+            index = pick_from_list("years", ["Year 1", "Year 2", "Year 3"])
+            if index is None:
+                continue
+            year = index + 1
+            plan, left_over = suggest_plan(student, catalogue, graph, year)
+            lines = describe_plan(plan, catalogue)
+            if not lines:
+                print(f"No Year {year} modules can be planned yet. Plan or complete the earlier years first.")
+                continue
+            print(f"\nSuggested Year {year} plan for {student.student_name}:")
+            for line in lines:
+                print(f"  {line}")
+            if left_over:
+                print("  Did not fit:", ", ".join(left_over))
+            confirm = input(f"Replace this student's Year {year} plan with it? (y/n): ").strip().lower()
+            if confirm == "y":
+                apply_year_plan(student, plan, year)
+                unsaved = True
+                print("Success: plan updated. Use option 8 to save to file.")
+            else:
+                print("Cancelled. The student's plan has not changed.")
+
+         
+        elif choice == "10":
             if unsaved and input("You have unsaved changes. Save first? (y/n): ").strip().lower() == "y":
                 save_all(repo, data, catalogue, graph, students)
             print("Goodbye!")
             break
        
         else:
-            print("Invalid choice. Please select 1-9.")
+            print("Invalid choice. Please select 1-10.")
             
 if __name__ == "__main__":
     main()

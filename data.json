@@ -107,6 +107,12 @@
       "module_title": "TEST IT AGAIN",
       "module_credit": 30,
       "semester": "SEMESTER 1"
+    },
+    {
+      "module_code": "CSC200000000",
+      "module_title": "testing",
+      "module_credit": 20,
+      "semester": "2"
     }
   ],
   "students": [
@@ -136,21 +142,81 @@
       "student_id": "S003",
       "student_name": "Flake Blac",
       "completed_modules": [],
-      "schedule": {}
+      "schedule": {
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084"
+        ],
+        "Year 1 Semester 2": [
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ],
+        "Year 2 Semester 1": [
+          "CSC20109",
+          "CSC20097"
+        ],
+        "Year 2 Semester 2": [
+          "CSC20101",
+          "CSC20099",
+          "CSC20079"
+        ],
+        "Year 3 Semester 1": [
+          "CSC3666666",
+          "CSC30091"
+        ],
+        "Year 3 Semester 2": [
+          "CSC30105",
+          "CSC30099"
+        ]
+      }
     },
     {
       "student_id": "S004",
       "student_name": "Gracee Abel",
       "completed_modules": [],
       "schedule": {
-        "1": []
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084"
+        ],
+        "Year 1 Semester 2": [
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ],
+        "Year 2 Semester 1": [
+          "CSC20109",
+          "CSC20097"
+        ],
+        "Year 2 Semester 2": [
+          "CSC20101",
+          "CSC20099",
+          "CSC20079"
+        ],
+        "Year 3 Semester 1": [
+          "CSC3666666",
+          "CSC30091"
+        ],
+        "Year 3 Semester 2": [
+          "CSC30105",
+          "CSC30099"
+        ]
       }
     },
     {
       "student_id": "S005",
       "student_name": "Josy Josh",
-      "completed_modules": [],
-      "schedule": {}
+      "completed_modules": [
+        "CSC10084"
+      ],
+      "schedule": {
+        "Year 2 Semester 1": [],
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084"
+        ]
+      }
     },
     {
       "student_id": "S006",
