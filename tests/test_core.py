@@ -2,7 +2,20 @@
 This should call the core module directly to verify the if the logic behaves as it should
 """
 
-from core import Module, Student, Repository, PrerequisiteGraph, kahn_topological_sort, Plan, modules_for_semester
+from core import (
+    Module, 
+    Student, 
+    Repository, 
+    PrerequisiteGraph, 
+    kahn_topological_sort, 
+    Plan, 
+    modules_for_semester,
+    create_module,
+    create_student,
+    assign_module,
+    complete_module,
+    delete_module
+)
 
 
 def test_module_equality_uses_field_values():
@@ -225,4 +238,35 @@ def test_credit_cap_counts_the_whole_year():
     assert plan.check_add_module("Year 1 Semester 1", "CSC10001") is None
     assert plan.check_add_module("Year 1 Semester 2", "CSC10002") is None
     assert plan.check_add_module("Year 1 Semester 2", "CSC10003") is not None
-    
+
+
+def test_create_module_rejects_credits_that_are_not_a_number():
+    catalogue = {}
+    error = create_module(catalogue, PrerequisiteGraph(), "CSC10001", "Test Module", "abc", "1")
+    assert error is not None
+    assert catalogue == {}
+
+def test_creat_module_adds_a_valid_module():
+    catalogue = {}
+    error = create_module(catalogue, PrerequisiteGraph(), "csc10001", "Test ", "30", "1")
+    assert error is None
+    assert "CSC10001" in catalogue
+
+def test_assign_module_puts_in_the_student_plan():
+    catalogue = {"CSC10001": Module("CSC10001", "Test", 30, "1")}
+    student = Student("S001", "Test Student")
+    error = assign_module(student, catalogue, PrerequisiteGraph(), "Year 1 Semester 1", "CSC10001")
+    assert error is None
+    assert student.schedule["Year 1 Semester 1"] == ["CSC10001"]
+
+def test_delete_module_removes_it_from_students_too():
+    catalogue = {"CSC10001": Module("CSC10001", "Test", 30, "1")}
+    graph = PrerequisiteGraph()
+    student = Student("S0001", "Test Student")
+    students = {"S0001": student}
+    complete_module(student, catalogue, "CSC10001")
+    assert student.completed_modules == ["CSC10001"]
+
+    delete_module(catalogue, graph, students, "CSC10001")
+    assert "CSC10001" not in catalogue
+    assert student.completed_modules == []
