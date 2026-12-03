@@ -2,7 +2,7 @@
 This should call the core module directly to verify the if the logic behaves as it should
 """
 
-from core import Module, Student, Repository, PrerequisiteGraph, kahn_topological_sort, Plan
+from core import Module, Student, Repository, PrerequisiteGraph, kahn_topological_sort, Plan, modules_for_semester
 
 
 def test_module_equality_uses_field_values():
@@ -193,3 +193,14 @@ def  test_cli_imports_without_crashing():
 def test_gui_imports_without_vrashing():
     from gui import CoursePlannerApp
     assert CoursePlannerApp is not None
+
+
+def test_modules_for_semester_only_shows_that_year():
+    catalogue = {
+        "CSC10083": Module("CSC10083", "Year one module", 30, "Semester 1"),
+         "CSC20109": Module("CSC20109", "Year two module", 30, "Semester 1")
+
+    }
+    assert modules_for_semester(catalogue, "Year 1 Semester 1") == ["CSC10083"]
+    assert modules_for_semester(catalogue, "Year 2 Semester 2") == ["CSC20109"]
+   

@@ -17,7 +17,8 @@ from core import (
     delete_module,
     export_state,
     semester_credits,
-    students_using
+    students_using,
+    modules_for_semester
 )
 
 class CoursePlannerApp:
@@ -132,7 +133,8 @@ class CoursePlannerApp:
         self.combo_semester = ttk.Combobox(tab, state="readonly", width=35, values=SEMESTER_NAMES)
         self.combo_semester.current(0)
         self.combo_semester.grid(row=3, column=1, sticky="w", padx=10, pady=5)
-        
+        self.combo_semester.bind("<<ComboboxSelected>>", lambda event: self.refresh_planner_list())
+
         tk.Label(tab, text="Select a module:", font=("Arial", 10, "bold")).grid(
             row=4, column=0, columnspan=3, pady=(10, 0)
        )
@@ -230,7 +232,7 @@ class CoursePlannerApp:
     def refresh_planner_list(self) -> None:
         """Update the planner's module Listbox (called whenever the catalogue changes)."""
         self.listbox_planner.delete(0, tk.END)
-        self.planner_codes = list(self.catalogue)
+        self.planner_codes = modules_for_semester(self.catalogue, self.combo_semester.get())
         for code in self.planner_codes:
             self.listbox_planner.insert(tk.END, self.module_label(code))
 

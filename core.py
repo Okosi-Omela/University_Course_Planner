@@ -256,8 +256,20 @@ SEMESTER_NAMES = [f"Year {y} Semester {s}" for y in (1, 2, 3) for s in (1, 2)]
 LEVEL_4 = ["CSC10083", "CSC10084", "CSC10085", "CSC10086", "CSC10087"]
 LEVEL_5 = ["CSC20109", "CSC20097", "CSC20101", "CSC20099", "CSC20079"]
 LEVEL_6 = ["CSC30091", "CSC30105", "CSC30099", "CSC30103", "CSC30095", "CSC30101"]
-    
-    
+
+def year_of_module(module_code: str) -> int | None:
+   """ determins the year from the module code."""
+   digit = module_code[3:4]
+   if digit in ("1", "2", "3"):
+       return int(digit)     
+   return None
+
+
+def modules_for_semester(catalogue: dict[str, Module], semester: str) -> list[str]:
+    """Show only modules names that belong to the same year / semester"""
+    year = int(semester.split()[1])
+    return [ code for code in catalogue if year_of_module(code) == year]
+
 def default_prerequisites() -> list[list[str]]:
     """Starting rules: every Level 4 module unlocks every Level 5 module,
     and every Level 5 module unlocks every Level 6 module."""
