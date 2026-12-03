@@ -25,6 +25,7 @@ from core import (
     export_state,
     semester_credits,
     students_using,
+    modules_for_semester
 )   
     
 def show_menu() -> None:
@@ -47,7 +48,7 @@ def pick_from_list(name: str, items: list[str]) -> int | None:
         return None
     for number, text in enumerate(items, start=1):
         print(f"  {number}. {text}")
-    choice = input("Choose a number (or press Enter to cancel): ").strip()
+    choice = input("Type a number and press Enter (or press Enter to cancel): ").strip()
     if choice.isdigit() and 1 <= int(choice) <= len(items):
         return int(choice) - 1
     print("Nothing selected.")
@@ -61,9 +62,10 @@ def pick_student(students):
     return None if index is None else student_list[index]
 
 
-def pick_module(catalogue):
+def pick_module(catalogue, codes=None):
     """Let the user choose a module. Returns a module code or None."""
-    codes = list(catalogue)
+    if codes is None:
+        codes = list(catalogue)
     labels = [
         f"{c} - {catalogue[c].module_title} ({catalogue[c].module_credit} credits)"
         for c in codes
@@ -172,7 +174,7 @@ def main() -> None:
                continue
             while True:
                 print(f"\nPick a module for {student.student_name} in {semester}:")
-                code = pick_module(catalogue)
+                code = pick_module(catalogue, modules_for_semester(catalogue, semester))
                 if code is None:
                     break
                 error = assign_module(student, catalogue, graph, semester, code)
