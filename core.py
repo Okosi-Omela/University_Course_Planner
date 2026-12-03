@@ -213,11 +213,19 @@ class Plan:
             self.schedule[semester_name] = []
         
     def get_credits(self, semester_name: str) -> int:
-        """Calculate the total credits currently assigned to a semester."""
+        """Calculate the total credits."""
         return sum(
             self.catalogue[code].module_credit
             for code in self.schedule.get(semester_name, [])
         )
+    def get_year_credits(self, semester_name: str) -> int:
+        """Calculate the total credits currently assigned to a year."""
+        year = semester_name.split()[1]
+        total = 0
+        for name, codes in self.schedule.items():
+            if name.split()[1] == year:
+                total += sum(self.catalogue[code].module_credit for code in codes)
+        return total
 
     def check_add_module(self, semester_name: str, module_code: str) -> str | None:
         """Check whether a module can be added to a semester."""
@@ -231,11 +239,16 @@ class Plan:
 
         if module_code in self.completed_modules:
             return f"Error: {module_code} is already completed." 
+
+        for codes in self.schedule.values():
+            if module_code in codes:
+                return f"Error: {module_code} is already in this student's plan"
        
-        if self.get_credits(semester_name) + module.module_credit > self.credit_cap:
+        if self.get_year_credits(semester_name) + module.module_credit > self.credit_cap:
+            year = semester_name.split()[1]
             return (
                  f"Error: Adding {module_code} exceeds the {self.credit_cap} "
-                 f"credit cap for {semester_name}."
+                 f"credit cap for Year {year}."
             )
        
         # A prerequisite must already be completed before adding this module.
