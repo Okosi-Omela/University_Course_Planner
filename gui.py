@@ -29,10 +29,6 @@ class CoursePlannerApp:
         self.root.title("University Course Planner")
         self.root.geometry("820x720")
         
-        # The core state
-        self.repo = Repository("data.json")
-        self.data = self.repo.load()
-        self.catalogue, self.graph, self.students = build_state(self.data)
         
         # The core state. build_state also seeds the default prerequisite rules.
         self.repo = Repository("data.json")
@@ -226,9 +222,9 @@ class CoursePlannerApp:
         """Updating the Listbox to show all the current modules."""
         self.listbox_catalogue.delete(0, tk.END)
         self.catalogue_codes = list(self.catalogue)
-        for code, mod in self.catalogue.items():
-            self.listbox_catalogue.insert(tk.END, f"{code} - {mod.module_title} ({mod.module_credit} credits)")
-
+        for code in self.catalogue_codes:
+            self.listbox_catalogue.insert(tk.END, self.module_label(code)) 
+            
     def refresh_planner_list(self) -> None:
         """Update the planner's module Listbox (called whenever the catalogue changes)."""
         self.listbox_planner.delete(0, tk.END)

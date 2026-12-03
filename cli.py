@@ -79,6 +79,11 @@ def pick_semester():
     index = pick_from_list("semesters", SEMESTER_NAMES)
     return None if index is None else SEMESTER_NAMES[index]
 
+def save_all(repo, data, catalogue, graph, students) -> None:
+    """Save data to data.json."""
+    export_state(data, catalogue, graph, students)
+    repo.save(data)
+    print("Success: data saved to data.json.")
 
 def show_student(student, catalogue) -> None:
     """Print what a student has completed and planned."""
@@ -204,16 +209,13 @@ def main() -> None:
     
        
         elif choice == "8":
-            export_state(data, catalogue, graph, students)
-            repo.save(data)
+            save_all(repo, data, catalogue, graph, students)
             unsaved = False
-            print("Success: data saved to data.json.")
+    
        
         elif choice == "9":
             if unsaved and input("You have unsaved changes. Save first? (y/n): ").strip().lower() == "y":
-                export_state(data, catalogue, graph, students)
-                repo.save(data)
-                print("Success: data saved to data.json.")
+                save_all(repo, data, catalogue, graph, students)
             print("Goodbye!")
             break
        
