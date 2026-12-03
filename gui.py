@@ -124,11 +124,11 @@ class CoursePlannerApp:
         
         tk.Label(tab, text="New student name:").grid(row=2, column=0, sticky="e", padx=10, pady=5)
         self.entry_student = tk.Entry(tab, width=30)
-        self.entry_student.grid(row=1, column=1, sticky="w", padx=10, pady=5)
+        self.entry_student.grid(row=2, column=1, sticky="w", padx=10, pady=5)
         tk.Button(tab, text="Add Student", command=self.add_student).grid(row=2, column=2, padx=5)
         
         
-        tk.Label(tab, text="Semester").grid(row=2, column=0, sticky="e", padx=10, pady=5)
+        tk.Label(tab, text="Semester").grid(row=3, column=0, sticky="e", padx=10, pady=5)
         self.combo_semester = ttk.Combobox(tab, state="readonly", width=35, values=SEMESTER_NAMES)
         self.combo_semester.current(0)
         self.combo_semester.grid(row=3, column=1, sticky="w", padx=10, pady=5)

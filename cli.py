@@ -101,13 +101,13 @@ def main() -> None:
             
     while True:
         show_menu()
-        choice = input("Select an option (1 - 5): ")
+        choice = input("Select an option (1 - 9): ")
         
         if choice == "1":
             # adds a module
             code = input("Enter module code (e.g., CSC10087): ")
             title = input("Enter module title: ")
-            credits = int(input("Enter credits (e.g., 30): "))
+            credits = input("Enter credits (e.g., 30): ")
             semester = input("Enter semester (e.g., Semester 1): ")
             error = create_module(catalogue, graph, code, title, credits, semester)
             if error:
@@ -174,15 +174,15 @@ def main() -> None:
                 print(f"\nPick a module for {student.student_name} in {semester}:")
                 code = pick_module(catalogue)
                 if code is None:
-                  break
-            error = assign_module(student, catalogue, graph, semester, code)
-            if error:
-                print(error)
-            else:
-                   unsaved = True
-                   total = semester_credits(student, catalogue, semester)
-                   print(f"Success: Added {code} to {semester}. Current credits: {total}")
-            show_student(student, catalogue)
+                    break
+                error = assign_module(student, catalogue, graph, semester, code)
+                if error:
+                    print(error)
+                else:
+                    unsaved = True
+                    total = semester_credits(student, catalogue, semester)
+                    print(f"Success: Added {code} to {semester}. Current credits: {total}")
+                show_student(student, catalogue)
        
        
         elif choice == "7":
