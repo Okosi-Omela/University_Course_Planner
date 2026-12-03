@@ -100,9 +100,7 @@ class Repository:
         
         
 class PrerequisiteGraph:
-    """This class is responsible for checking if a student 
-    has completed the prerequisites for a module.
-    """
+    """stores prerequisites rulesfor a module"""
     
     def __init__(self) -> None:
         """This will create an empty graph."""
@@ -212,18 +210,12 @@ class Plan:
         if semester_name not in self.schedule:
             self.schedule[semester_name] = []
         
-    def get_credits(self, semester_name: str) -> int:
-        """Calculate the total credits."""
-        return sum(
-            self.catalogue[code].module_credit
-            for code in self.schedule.get(semester_name, [])
-        )
     def get_year_credits(self, semester_name: str) -> int:
         """Calculate the total credits currently assigned to a year."""
-        year = semester_name.split()[1]
+        year = semester_year(semester_name)
         total = 0
         for name, codes in self.schedule.items():
-            if name.split()[1] == year:
+            if semester_year(name) == year:
                 total += sum(self.catalogue[code].module_credit for code in codes)
         return total
 
@@ -245,25 +237,31 @@ class Plan:
                 return f"Error: {module_code} is already in this student's plan"
        
         if self.get_year_credits(semester_name) + module.module_credit > self.credit_cap:
-            year = semester_name.split()[1]
+            year = semester_year(semester_name)
             return (
                  f"Error: Adding {module_code} exceeds the {self.credit_cap} "
                  f"credit cap for Year {year}."
             )
        
-        # A prerequisite must already be completed before adding this module.
+        # A prerequisite counts if it is completed.
+        done = set(self.completed_modules)
+        this_year = semester_year(semester_name)
+        for name, codes in self.schedule.items():
+            other_year = semester_year(name)
+            if this_year is not None and other_year is not None and other_year < this_year:
+                done.update(codes)
         for prereq_code in self.graph.prerequisites_of(module_code):
-            if prereq_code not in self.completed_modules:
+            if prereq_code not in done:
                 return (
                     f"Error: {module_code} requires {prereq_code}, "
-                    "which has not been completed."
+                    "which is not completed or planned in an earlier year."
                 )
 
         self.schedule[semester_name].append(module_code)
         return None
        
     
-    # The semesters a student can be planned into (used by the GUI dropdown and the CLI list).
+# The semesters a student can be planned into (used by the GUI dropdown and the CLI list).
 SEMESTER_NAMES = [f"Year {y} Semester {s}" for y in (1, 2, 3) for s in (1, 2)]
     
 LEVEL_4 = ["CSC10083", "CSC10084", "CSC10085", "CSC10086", "CSC10087"]
@@ -277,37 +275,54 @@ def year_of_module(module_code: str) -> int | None:
        return int(digit)     
    return None
 
-
 def modules_for_semester(catalogue: dict[str, Module], semester: str) -> list[str]:
     """Show only modules names that belong to the same year / semester"""
-    year = int(semester.split()[1])
+    year = semester_year(semester)
     return [ code for code in catalogue if year_of_module(code) == year]
+
+def semester_year(semester: str) -> int | None:
+    """Get year fromsemester name,  "Year 2 Semester 1" gives 2."""
+    parts = semester.split()
+    if len(parts) >= 2 and parts[1].isdigit():
+        return int(parts[1])
+    return None
 
 def suggest_plan(
     student: Student,
     catalogue: dict[str, Module],
     graph: PrerequisiteGraph,
+    year: int | None = None,
     credit_cap: int = 120,
 ) -> tuple[dict[str, list[str]], list[str]]:
-    """Build a full study plan for a student, in a valid prerequisite order.
+    """Suggest modules in a valid prerequisite order."""
 
-    Returns the plan (semester name -> module codes) and any modules that did not fit.
-    """
     plan: dict[str, list[str]] = {name: [] for name in SEMESTER_NAMES}
     order = kahn_topological_sort(graph)
     if order is None:
         return plan, []
 
-    # 'done' holds modules finished before the semester we are filling.
     done = set(student.completed_modules)
-    waiting = [code for code in order if code in catalogue and code not in done]
+    planned_elsewhere = set()
+    if year is not None:
+        for semester, codes in student.schedule.items():
+            other_year = semester_year(semester)
+            if other_year is not None and other_year < year:
+                done.update(codes)
+            if other_year != year:
+                planned_elsewhere.update(codes)
+
+    waiting = [code for code in order if code in catalogue and code not in done and code not in planned_elsewhere]
+    if year is not None:
+        waiting = [code for code in waiting if year_of_module(code) == year]
     semester_limit = credit_cap // 2  # 60 per semester keeps each year at 120
 
     for semester in SEMESTER_NAMES:
-        year = int(semester.split()[1])
+        this_year = semester_year(semester)
+        if year is not None and this_year != year:
+            continue
         credits = 0
         for code in list(waiting):
-            if year_of_module(code) != year:
+            if year_of_module(code) != this_year:
                 continue
             prereqs_ready = all(pre in done for pre in graph.prerequisites_of(code))
             module_credit = catalogue[code].module_credit
@@ -315,11 +330,30 @@ def suggest_plan(
                 plan[semester].append(code)
                 credits += module_credit
                 waiting.remove(code)
-        # Only once the semester is over do its modules count as done.
         done.update(plan[semester])
 
     return plan, waiting
 
+
+
+def apply_year_plan(student: Student, plan: dict[str, list[str]], year: int) -> None:
+    """Swap in the suggested modules for one year, leaving other years alone."""
+    for semester in list(student.schedule):
+        if semester_year(semester) == year:
+            del student.schedule[semester]
+    for semester, codes in plan.items():
+        if codes and semester_year(semester) == year:
+            student.schedule[semester] = codes
+
+
+def describe_plan(plan: dict[str, list[str]], catalogue: dict[str, Module]) -> list[str]:
+    """Turn a plan into readable lines, one per semester, with credit totals."""
+    lines = []
+    for semester, codes in plan.items():
+        if codes:
+            total = sum(catalogue[code].module_credit for code in codes)
+            lines.append(f"{semester} ({total} credits): {', '.join(codes)}")
+    return lines
 
 def default_prerequisites() -> list[list[str]]:
     """Starting rules: every Level 4 module unlocks every Level 5 module,
@@ -362,7 +396,6 @@ def export_state(
     data["modules"] = [mod.to_dict() for mod in catalogue.values()]
     data["prerequisites"] = graph.edges()
     data["students"] = [stu.to_dict() for stu in students.values()]
-
 
 def create_module(
     catalogue: dict[str, Module],

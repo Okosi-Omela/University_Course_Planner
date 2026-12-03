@@ -19,7 +19,10 @@ from core import (
     semester_credits,
     students_using,
     modules_for_semester,
-    suggest_plan
+    suggest_plan,
+    apply_year_plan,
+    describe_plan,
+    semester_year
 )
 
 class CoursePlannerApp:
@@ -28,7 +31,7 @@ class CoursePlannerApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("University Course Planner")
-        self.root.geometry("820x720")
+        self.root.geometry("1100x720")
         
         
         # The core state. build_state also seeds the default prerequisite rules.
@@ -49,7 +52,7 @@ class CoursePlannerApp:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         
     def build_ui(self) -> None:
-        """Creating the tabls and widgets."""
+        """Creating the tabs and widgets."""
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
                
@@ -110,11 +113,11 @@ class CoursePlannerApp:
         
         
     def build_planner_tab(self) -> None:
-        """Building the widgets for chosing a student and assigning module to them"""
+        """Building the widgets for chosing a student and assigning modules to them"""
         tab = self.tab_planner 
         tk.Label(tab, text="Assign Modules to a Student", font=("Arial", 12, "bold")).grid(row=0, column=0, columnspan=3, pady=10)
         
-        tk.Label(tab, text="Student Name").grid(row=1, column=0, sticky="e", padx=10, pady=5)
+        tk.Label(tab, text="Student:").grid(row=1, column=0, sticky="e", padx=10, pady=5)
         self.combo_student = ttk.Combobox(tab, state="readonly", width=35)
         self.combo_student.grid(row=1, column=1, sticky="w", pady=5)
         self.combo_student.bind("<<ComboboxSelected>>", lambda event: self.refresh_assigned_list())
@@ -147,7 +150,7 @@ class CoursePlannerApp:
         tk.Button(buttons, text="Mark as Completed", command=self.mark_completed).pack(
            side="left", padx=5
         )
-        tk.Button(buttons, text="Suggest a Plan", command=self.suggest_student_plan).pack(
+        tk.Button(buttons, text="Suggest a Plan for Year", command=self.suggest_student_plan).pack(
             side="left", padx=5
         )   
 
@@ -273,7 +276,7 @@ class CoursePlannerApp:
             )
         self.label_student_count.config(text=f"{len(self.students)} student(s)")
 
-    # ------------------------------------------------- callbacks -> core.py
+    
     def add_module(self) -> None:
         """Add a module to the catalogue from the entry boxes."""
         error = create_module(
@@ -323,7 +326,6 @@ class CoursePlannerApp:
         self.refresh_catalogue_list()
         self.refresh_planner_list()
         self.refresh_assigned_list()
-        self.refresh_overview()
 
     def add_student(self) -> None:
         """Add a new student and select them."""
@@ -343,7 +345,7 @@ class CoursePlannerApp:
         """Assign the selected module to the selected student."""
         student = self.selected_student()
         if student is None:
-            messagebox.showerror("No student", "Choose or add a student first.")
+            messagebox.showwarning("No student", "Choose or add a student first.")
             return
         code = self.selected_module_code()
         if code is None:
@@ -369,25 +371,27 @@ class CoursePlannerApp:
         if student is None:
             messagebox.showwarning("No student", "Choose or add a student first.")
             return
+        year = semester_year(self.combo_semester.get())
 
         plan, left_over = suggest_plan(student, self.catalogue, self.graph)
-        lines = []
-        for semester, codes in plan.items():
-            if codes:
-                total = sum(self.catalogue[code].module_credit for code in codes)
-                lines.append(f"{semester} ({total} credits): {', '.join(codes)}")
-        message = "\n".join(lines) or "No modules could be planned."
-        if left_over:
-            message += "\n\nDid not fit: " + ", ".join(left_over)
-        message += "\n\nReplace this student's current plan with it?"
-
-        if not messagebox.askyesno("Suggested plan", message):
+        lines = describe_plan(plan, self.catalogue)
+        if not lines:
+            messagebox.showinfo("Nothing to suggest", f"No Year {year}modules can be planned for this student."
+                                "check that the earlier years are planned or completed.",)
             return
-        student.schedule = {s: codes for s, codes in plan.items() if codes}
+
+        message = "\n".join(lines)
+        if left_over:
+            message += "\n\nDid not fit: "+", ".join(left_over)
+            message += f"\n\nReplace this student's Year {year} plan with it? "
+
+        if not messagebox.askyesno("Suggested Year {year} plan", message):
+            return
+        apply_year_plan(student, plan, year)
         self.unsaved = True
-        self.label_plan_status.config(text=f"Suggested plan applied for {student.student_name}")
+        self.label_plan_status.config(text=f"Year {year} plan applied for {student.student_name}")
         self.refresh_assigned_list()
-        self.refresh_overview()
+       
 
     
     def mark_completed(self) -> None:
@@ -414,7 +418,7 @@ class CoursePlannerApp:
         export_state(self.data, self.catalogue, self.graph, self.students)
         self.repo.save(self.data)
         self.unsaved = False
-        messagebox.showinfo("Successful! Data is saved")
+        messagebox.showinfo("Saved!","Successful! Data is saved")
     
     def on_close(self) -> None:
         """Offer to save before the window closes if there are unsaved changes."""

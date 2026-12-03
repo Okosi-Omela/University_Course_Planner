@@ -154,7 +154,7 @@ def test_plan_allow_module_when_prerequisite_is_completed():
     
     #check if it succeed
     assert error is None
-    assert plan.get_credits("Year 2") == 30   
+    assert plan.get_year_credits("Year 2") == 30   
     
 def test_plan_enforces_credit_cap():
     #using real level 4 modules
@@ -186,8 +186,8 @@ def test_plan_enforces_credit_cap():
     #Trying to add another module to make it up tp 120 credit unit
     error_1 = plan.check_add_module("Year 1", "CSC10086")
     assert error_1 is None
-    assert plan.get_credits("Year 1") == 120
-    
+    assert plan.get_year_credits("Year 1") == 120
+
     #Lets try to add another module that will exceed the required unit of 120, the spp should throw an error
     m6 = Module("CSC10099", "Extra Module", 15, "Semester 2")
     plan.catalogue["CSC10099"] = m6
