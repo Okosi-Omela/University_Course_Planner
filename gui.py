@@ -18,7 +18,8 @@ from core import (
     export_state,
     semester_credits,
     students_using,
-    modules_for_semester
+    modules_for_semester,
+    suggest_plan
 )
 
 class CoursePlannerApp:
@@ -146,7 +147,10 @@ class CoursePlannerApp:
         tk.Button(buttons, text="Mark as Completed", command=self.mark_completed).pack(
            side="left", padx=5
         )
-               
+        tk.Button(buttons, text="Suggest a Plan", command=self.suggest_student_plan).pack(
+            side="left", padx=5
+        )   
+
         self.label_plan_status = tk.Label(tab, text="No student selected", fg="blue")
         self.label_plan_status.grid(row=7, column=0, columnspan=3, pady=5)
         
@@ -170,15 +174,15 @@ class CoursePlannerApp:
         frame.pack(fill="both", expand=True, padx=10, pady=10)
 
         columns = {
-            "id": ("ID", 70),
-            "name": ("Name", 160),
-            "completed": ("Completed modules", 230),
-            "planned": ("Planned modules", 320),
+            "id": ("ID", 45),
+            "name": ("Name", 120),
+            "completed": ("Completed modules", 200),
+            "planned": ("Planned modules", 720),
         }
         self.tree_students = ttk.Treeview(frame, columns=list(columns), show="headings")
         for key, (heading, width) in columns.items():
             self.tree_students.heading(key, text=heading)
-            self.tree_students.column(key, width=width, anchor="w")
+            self.tree_students.column(key, width=width, anchor="w", stretch=(key == "planned"))
 
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=self.tree_students.yview)
         self.tree_students.configure(yscrollcommand=scrollbar.set)
@@ -359,6 +363,33 @@ class CoursePlannerApp:
         )
         self.refresh_assigned_list()
 
+    def suggest_student_plan(self) -> None:
+        """Show a suggested plan for the selected student and apply it if the advisor agrees."""
+        student = self.selected_student()
+        if student is None:
+            messagebox.showwarning("No student", "Choose or add a student first.")
+            return
+
+        plan, left_over = suggest_plan(student, self.catalogue, self.graph)
+        lines = []
+        for semester, codes in plan.items():
+            if codes:
+                total = sum(self.catalogue[code].module_credit for code in codes)
+                lines.append(f"{semester} ({total} credits): {', '.join(codes)}")
+        message = "\n".join(lines) or "No modules could be planned."
+        if left_over:
+            message += "\n\nDid not fit: " + ", ".join(left_over)
+        message += "\n\nReplace this student's current plan with it?"
+
+        if not messagebox.askyesno("Suggested plan", message):
+            return
+        student.schedule = {s: codes for s, codes in plan.items() if codes}
+        self.unsaved = True
+        self.label_plan_status.config(text=f"Suggested plan applied for {student.student_name}")
+        self.refresh_assigned_list()
+        self.refresh_overview()
+
+    
     def mark_completed(self) -> None:
         """Mark the selected module as completed for the selected student."""
         student = self.selected_student()
