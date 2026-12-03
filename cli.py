@@ -25,7 +25,8 @@ from core import (
     export_state,
     semester_credits,
     students_using,
-    modules_for_semester
+    modules_for_semester,
+    suggest_plan
 )   
     
 def show_menu() -> None:
@@ -39,7 +40,9 @@ def show_menu() -> None:
     print("6. Assign Modules to a Student")
     print("7. Mark a Module as Completed")
     print("8. Save Data")
-    print("9. Quit")
+    print("9. Suggest a Study Plan")
+    print("10. Quit")
+
     
 def pick_from_list(name: str, items: list[str]) -> int | None:
     """Show a numbered list and return the chosen index, or None if cancelled."""
@@ -108,7 +111,7 @@ def main() -> None:
             
     while True:
         show_menu()
-        choice = input("Select an option (1 - 9): ")
+        choice = input("Select an option (1 - 10): ")
         
         if choice == "1":
             # adds a module
@@ -211,16 +214,38 @@ def main() -> None:
         elif choice == "8":
             save_all(repo, data, catalogue, graph, students)
             unsaved = False
-    
-       
+
+
         elif choice == "9":
+            student = pick_student(students)
+            if student is None:
+                continue
+            plan, left_over = suggest_plan(student, catalogue, graph)
+            print(f"\nSuggested plan for {student.student_name}:")
+            for semester, codes in plan.items():
+                if codes:
+                    total = sum(catalogue[code].module_credit for code in codes)
+                    print(f"  {semester} ({total} credits): {', '.join(codes)}")
+            if left_over:
+                print("  Did not fit:", ", ".join(left_over))
+            confirm = input("Replace this student's current plan with it? (y/n): ").strip().lower()
+            if confirm == "y":
+                student.schedule = {s: codes for s, codes in plan.items() if codes}
+                unsaved = True
+                print("Success: plan saved for this student. Use option 8 to save to file.")
+            else:
+                print("Cancelled. The student's plan has not changed.")
+
+   
+       
+        elif choice == "10":
             if unsaved and input("You have unsaved changes. Save first? (y/n): ").strip().lower() == "y":
                 save_all(repo, data, catalogue, graph, students)
             print("Goodbye!")
             break
        
         else:
-            print("Invalid choice. Please select 1-9.")
+            print("Invalid choice. Please select 1-10.")
             
 if __name__ == "__main__":
     main()
