@@ -14,7 +14,8 @@ from core import (
     create_student,
     assign_module,
     complete_module,
-    delete_module
+    delete_module,
+    suggest_plan
 )
 
 
@@ -270,3 +271,41 @@ def test_delete_module_removes_it_from_students_too():
     delete_module(catalogue, graph, students, "CSC10001")
     assert "CSC10001" not in catalogue
     assert student.completed_modules == []
+
+def test_suggest_plan_puts_prerequisites_first():
+    catalogue = {
+        "CSC10001": Module("CSC10001", "Year one A", 30, "1"),
+        "CSC10002": Module("CSC10002", "Year one B", 30, "1"),
+        "CSC20001": Module("CSC20001", "Year two A", 30, "1"),
+    }
+    graph = PrerequisiteGraph()
+    for code in catalogue:
+        graph.add_module(code)
+    graph.add_prerequisite("CSC10001", "CSC20001")
+    student = Student("S0001", "Test Student")
+
+    plan, left_over = suggest_plan(student, catalogue, graph)
+
+    assert plan["Year 1 Semester 1"] == ["CSC10001", "CSC10002"]
+    assert plan["Year 2 Semester 1"] == ["CSC20001"]
+    assert left_over == []
+
+
+def test_suggest_plan_skips_completed_modules():
+    catalogue = {
+        "CSC10001": Module("CSC10001", "Year one A", 30, "1"),
+        "CSC10002": Module("CSC10002", "Year one B", 30, "1"),
+    }
+    graph = PrerequisiteGraph()
+    for code in catalogue:
+        graph.add_module(code)
+    student = Student("S0001", "Test Student", completed_modules=["CSC10001"])
+
+    plan, left_over = suggest_plan(student, catalogue, graph)
+
+    assert plan["Year 1 Semester 1"] == ["CSC10002"]
+
+
+
+
+

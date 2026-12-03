@@ -283,6 +283,44 @@ def modules_for_semester(catalogue: dict[str, Module], semester: str) -> list[st
     year = int(semester.split()[1])
     return [ code for code in catalogue if year_of_module(code) == year]
 
+def suggest_plan(
+    student: Student,
+    catalogue: dict[str, Module],
+    graph: PrerequisiteGraph,
+    credit_cap: int = 120,
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Build a full study plan for a student, in a valid prerequisite order.
+
+    Returns the plan (semester name -> module codes) and any modules that did not fit.
+    """
+    plan: dict[str, list[str]] = {name: [] for name in SEMESTER_NAMES}
+    order = kahn_topological_sort(graph)
+    if order is None:
+        return plan, []
+
+    # 'done' holds modules finished before the semester we are filling.
+    done = set(student.completed_modules)
+    waiting = [code for code in order if code in catalogue and code not in done]
+    semester_limit = credit_cap // 2  # 60 per semester keeps each year at 120
+
+    for semester in SEMESTER_NAMES:
+        year = int(semester.split()[1])
+        credits = 0
+        for code in list(waiting):
+            if year_of_module(code) != year:
+                continue
+            prereqs_ready = all(pre in done for pre in graph.prerequisites_of(code))
+            module_credit = catalogue[code].module_credit
+            if prereqs_ready and credits + module_credit <= semester_limit:
+                plan[semester].append(code)
+                credits += module_credit
+                waiting.remove(code)
+        # Only once the semester is over do its modules count as done.
+        done.update(plan[semester])
+
+    return plan, waiting
+
+
 def default_prerequisites() -> list[list[str]]:
     """Starting rules: every Level 4 module unlocks every Level 5 module,
     and every Level 5 module unlocks every Level 6 module."""
