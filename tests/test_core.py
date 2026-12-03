@@ -203,4 +203,10 @@ def test_modules_for_semester_only_shows_that_year():
     }
     assert modules_for_semester(catalogue, "Year 1 Semester 1") == ["CSC10083"]
     assert modules_for_semester(catalogue, "Year 2 Semester 2") == ["CSC20109"]
-   
+
+def test_plan_blocks_duplicate_module():
+     catalogue = {"CSC10083": Module("CSC10083", "Year one module", 30, "1")}
+     plan = Plan(catalogue, PrerequisiteGraph())
+     plan.add_semester("Year 1 Semester 1")
+     assert plan.check_add_module("Year 1 Semester 1", "CSC10083") is None
+     assert plan.check_add_module("Year 1 Semester 1", "CSC10083") is not None

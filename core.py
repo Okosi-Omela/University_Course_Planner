@@ -231,6 +231,10 @@ class Plan:
 
         if module_code in self.completed_modules:
             return f"Error: {module_code} is already completed." 
+
+        for codes in self.schedule.values():
+            if module_code in codes:
+                return f"Error: {module_code} is already in this student's plan"
        
         if self.get_credits(semester_name) + module.module_credit > self.credit_cap:
             return (
