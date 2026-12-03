@@ -1,4 +1,384 @@
 {
-  "modules": [],
-  "students": []
+  "modules": [
+    {
+      "module_code": "CSC10083",
+      "module_title": "Agile Minds: Development and thr Professional World",
+      "module_credit": 30,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC10084",
+      "module_title": "Proble Solving and Computer Programming",
+      "module_credit": 30,
+      "semester": "Semester 1-2"
+    },
+    {
+      "module_code": "CSC10085",
+      "module_title": "Introduction to Cybercrime: Systems, Society, and Security",
+      "module_credit": 15,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC10086",
+      "module_title": "Fundamentals of Computer Systems",
+      "module_credit": 15,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC10087",
+      "module_title": "Computational Foundations",
+      "module_credit": 30,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC20109",
+      "module_title": "Web Technologies and Databases",
+      "module_credit": 30,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC20097",
+      "module_title": "Human-Centred Software Engineering",
+      "module_credit": 30,
+      "semester": "Semester 1-2"
+    },
+    {
+      "module_code": "CSC20101",
+      "module_title": "Artificial Intelligence and Machine Learning",
+      "module_credit": 30,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC20099",
+      "module_title": "Selected Topics in Computer Science",
+      "module_credit": 15,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC20079",
+      "module_title": "Compututer Graphics and Animation",
+      "module_credit": 15,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC30091",
+      "module_title": "Research and Development Project in Computer Science",
+      "module_credit": 30,
+      "semester": "Semester 1-2"
+    },
+    {
+      "module_code": "CSC30105",
+      "module_title": "Advanced Web Development and Databases",
+      "module_credit": 30,
+      "semester": "Semester 1-2"
+    },
+    {
+      "module_code": "CSC30099",
+      "module_title": "Software Engineering Practice",
+      "module_credit": 30,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC30103",
+      "module_title": "Advanced Artificial Intelligence and Data Ethics",
+      "module_credit": 30,
+      "semester": "Semester 1"
+    },
+    {
+      "module_code": "CSC30095",
+      "module_title": "Research and Communication Skills for Computer Scientists",
+      "module_credit": 15,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC30101",
+      "module_title": "Cybersecurity and Applications",
+      "module_credit": 30,
+      "semester": "Semester 2"
+    },
+    {
+      "module_code": "CSC100000",
+      "module_title": "TESTING",
+      "module_credit": 30,
+      "semester": "1"
+    },
+    {
+      "module_code": "CSC3666666",
+      "module_title": "TEST IT AGAIN",
+      "module_credit": 30,
+      "semester": "SEMESTER 1"
+    }
+  ],
+  "students": [
+    {
+      "student_id": "S001",
+      "student_name": "Nicky Lawy",
+      "completed_modules": [
+        "CSC10087"
+      ],
+      "schedule": {
+        "1": [
+          "CSC10083",
+          "CSC10084",
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ]
+      }
+    },
+    {
+      "student_id": "S002",
+      "student_name": "Lovelace Willy",
+      "completed_modules": [],
+      "schedule": {}
+    },
+    {
+      "student_id": "S003",
+      "student_name": "Flake Blac",
+      "completed_modules": [],
+      "schedule": {}
+    },
+    {
+      "student_id": "S004",
+      "student_name": "Gracee Abel",
+      "completed_modules": [],
+      "schedule": {
+        "1": []
+      }
+    },
+    {
+      "student_id": "S005",
+      "student_name": "Josy Josh",
+      "completed_modules": [],
+      "schedule": {}
+    },
+    {
+      "student_id": "S006",
+      "student_name": "Dlink Garrit",
+      "completed_modules": [],
+      "schedule": {}
+    }
+  ],
+  "prerequisites": [
+    [
+      "CSC10083",
+      "CSC20109"
+    ],
+    [
+      "CSC10083",
+      "CSC20097"
+    ],
+    [
+      "CSC10083",
+      "CSC20101"
+    ],
+    [
+      "CSC10083",
+      "CSC20099"
+    ],
+    [
+      "CSC10083",
+      "CSC20079"
+    ],
+    [
+      "CSC10084",
+      "CSC20109"
+    ],
+    [
+      "CSC10084",
+      "CSC20097"
+    ],
+    [
+      "CSC10084",
+      "CSC20101"
+    ],
+    [
+      "CSC10084",
+      "CSC20099"
+    ],
+    [
+      "CSC10084",
+      "CSC20079"
+    ],
+    [
+      "CSC10085",
+      "CSC20109"
+    ],
+    [
+      "CSC10085",
+      "CSC20097"
+    ],
+    [
+      "CSC10085",
+      "CSC20101"
+    ],
+    [
+      "CSC10085",
+      "CSC20099"
+    ],
+    [
+      "CSC10085",
+      "CSC20079"
+    ],
+    [
+      "CSC10086",
+      "CSC20109"
+    ],
+    [
+      "CSC10086",
+      "CSC20097"
+    ],
+    [
+      "CSC10086",
+      "CSC20101"
+    ],
+    [
+      "CSC10086",
+      "CSC20099"
+    ],
+    [
+      "CSC10086",
+      "CSC20079"
+    ],
+    [
+      "CSC10087",
+      "CSC20109"
+    ],
+    [
+      "CSC10087",
+      "CSC20097"
+    ],
+    [
+      "CSC10087",
+      "CSC20101"
+    ],
+    [
+      "CSC10087",
+      "CSC20099"
+    ],
+    [
+      "CSC10087",
+      "CSC20079"
+    ],
+    [
+      "CSC20109",
+      "CSC30091"
+    ],
+    [
+      "CSC20109",
+      "CSC30105"
+    ],
+    [
+      "CSC20109",
+      "CSC30099"
+    ],
+    [
+      "CSC20109",
+      "CSC30103"
+    ],
+    [
+      "CSC20109",
+      "CSC30095"
+    ],
+    [
+      "CSC20109",
+      "CSC30101"
+    ],
+    [
+      "CSC20097",
+      "CSC30091"
+    ],
+    [
+      "CSC20097",
+      "CSC30105"
+    ],
+    [
+      "CSC20097",
+      "CSC30099"
+    ],
+    [
+      "CSC20097",
+      "CSC30103"
+    ],
+    [
+      "CSC20097",
+      "CSC30095"
+    ],
+    [
+      "CSC20097",
+      "CSC30101"
+    ],
+    [
+      "CSC20101",
+      "CSC30091"
+    ],
+    [
+      "CSC20101",
+      "CSC30105"
+    ],
+    [
+      "CSC20101",
+      "CSC30099"
+    ],
+    [
+      "CSC20101",
+      "CSC30103"
+    ],
+    [
+      "CSC20101",
+      "CSC30095"
+    ],
+    [
+      "CSC20101",
+      "CSC30101"
+    ],
+    [
+      "CSC20099",
+      "CSC30091"
+    ],
+    [
+      "CSC20099",
+      "CSC30105"
+    ],
+    [
+      "CSC20099",
+      "CSC30099"
+    ],
+    [
+      "CSC20099",
+      "CSC30103"
+    ],
+    [
+      "CSC20099",
+      "CSC30095"
+    ],
+    [
+      "CSC20099",
+      "CSC30101"
+    ],
+    [
+      "CSC20079",
+      "CSC30091"
+    ],
+    [
+      "CSC20079",
+      "CSC30105"
+    ],
+    [
+      "CSC20079",
+      "CSC30099"
+    ],
+    [
+      "CSC20079",
+      "CSC30103"
+    ],
+    [
+      "CSC20079",
+      "CSC30095"
+    ],
+    [
+      "CSC20079",
+      "CSC30101"
+    ]
+  ]
 }

@@ -1,42 +1,104 @@
 """This is the command line front end of the application, It asks the user for input
 Working mechanism
 1. Add module to catalogue
-2. Add prerequisite
-3. Create a student plan.
-4. Add Module to Semester
-5. Save Data
-6. Load Data
-7. Quit
+2. Delete module
+3. Add prerequisite
+4. Add student
+5. View all students
+6. Assign modules to a student
+7. Mark a module as completed for a student
+8. Save data
+9. Quit
 The cli.py collects input from the user, calls the core functions, prints results.
-
 """
-from core import Module, PrerequisiteGraph, Repository, Plan
+
+from core import (
+    SEMESTER_NAMES,
+    Repository,
+    assign_module,
+    build_state,
+    complete_module,
+    create_module,
+    create_prerequisite,
+    create_student,
+    delete_module,
+    export_state,
+    semester_credits,
+    students_using,
+)   
+    
 def show_menu() -> None:
-    """This displays the main menu to the user"""
+    """Display the main menu to the user."""
     print("\n--- University Course Planner ---")
     print("1. Add Module to Catalogue")
-    print("2. Add Prerequisite")
-    print("3. Plan a Student's Semester")
-    print("4. Save Data")
-    print("5. Quit")    
+    print("2. Delete Module")
+    print("3. Add Prerequisite")
+    print("4. Add Student")
+    print("5. View All Students")
+    print("6. Assign Modules to a Student")
+    print("7. Mark a Module as Completed")
+    print("8. Save Data")
+    print("9. Quit")
     
+def pick_from_list(name: str, items: list[str]) -> int | None:
+    """Show a numbered list and return the chosen index, or None if cancelled."""
+    if not items:
+        print(f"No {name} available yet.")
+        return None
+    for number, text in enumerate(items, start=1):
+        print(f"  {number}. {text}")
+    choice = input("Choose a number (or press Enter to cancel): ").strip()
+    if choice.isdigit() and 1 <= int(choice) <= len(items):
+        return int(choice) - 1
+    print("Nothing selected.")
+    return None
+
+def pick_student(students):
+    """Let the user choose a student. Returns a Student or None."""
+    student_list = list(students.values())
+    labels = [f"{s.student_id} - {s.student_name}" for s in student_list]
+    index = pick_from_list("students", labels)
+    return None if index is None else student_list[index]
+
+
+def pick_module(catalogue):
+    """Let the user choose a module. Returns a module code or None."""
+    codes = list(catalogue)
+    labels = [
+        f"{c} - {catalogue[c].module_title} ({catalogue[c].module_credit} credits)"
+        for c in codes
+    ]
+    index = pick_from_list("modules", labels)
+    return None if index is None else codes[index]
+
+
+def pick_semester():
+    """Let the user choose a semester from the fixed list. Returns a name or None."""
+    index = pick_from_list("semesters", SEMESTER_NAMES)
+    return None if index is None else SEMESTER_NAMES[index]
+
+
+def show_student(student, catalogue) -> None:
+    """Print what a student has completed and planned."""
+    print(f"\n{student.student_name} ({student.student_id})")
+    print("  Completed:", ", ".join(student.completed_modules) or "none")
+    planned = False
+    for semester, codes in student.schedule.items():
+        if codes:
+            planned = True
+            total = semester_credits(student, catalogue, semester)
+            print(f"  {semester} ({total} credits): {', '.join(codes)}")
+    if not planned:
+        print("  Planned: none")
+
 
 def main() -> None:
     """Runs the main CLI loop."""
     repo = Repository("data.json")
     data = repo.load()
-    
-    # Building our in-memory catalogue from the save JSON data
-    catalogue: dict[str, Module] = {}
-    for mod_dict in data.get("modules", []):
-        module = Module.from_dict(mod_dict)
-        catalogue[module.module_code] = module
-        
-    # building the prerequisite graph
-    graph = PrerequisiteGraph()
-    for code in catalogue:
-        graph.add_module(code)
-         
+    catalogue, graph, students = build_state(data)
+    unsaved = False
+            
     while True:
         show_menu()
         choice = input("Select an option (1 - 5): ")
@@ -47,69 +109,115 @@ def main() -> None:
             title = input("Enter module title: ")
             credits = int(input("Enter credits (e.g., 30): "))
             semester = input("Enter semester (e.g., Semester 1): ")
-            
-            new_module = Module(code, title, credits, semester)
-            catalogue[code] = new_module
-            graph.add_module(code)
-            print(f"Success: Added {code}.")
-            
-        elif choice == "2":
-            # add a prerequisite
-            prereq = input("Enter the Prerequisite module code: ")
-            dependent = input(
-                "Enter the Dependent module code (unlocked by prerequisite): "
-            )
-            
-            if prereq in catalogue and dependent in catalogue:
-                graph.add_prerequisite(prereq, dependent)
-                print(f"Success: {prereq} is now a prerequisite for {dependent}.")
+            error = create_module(catalogue, graph, code, title, credits, semester)
+            if error:
+                print(f"Error: {error}")
             else:
-                print("Error: one or both module codes do not exist in the catalogue.")
+                unsaved = True
+                print(f"Success: Added {code.strip().upper()}.")
+           
+        elif choice == "2":
+            print("Which module do you want to delete?")
+            code = pick_module(catalogue)
+            if code is None:
+                continue
+            affected = students_using(students, code)
+            if affected:
+                names = ", ".join(s.student_name for s in affected)
+                print(f"Warning: it will also be removed from the plans of: {names}.")
+            confirm = input(
+                f"Delete {code}? Its prerequisite rules are removed too. (y/n): "
+            ).strip().lower()
+            if confirm == "y":
+                error = delete_module(catalogue, graph, students, code)
+                if error:
+                    print(f"Error: {error}")
+                else:
+                    unsaved = True
+                    print(f"Success: {code} deleted.")
+            else:
+                print("Cancelled.")
                 
         elif choice == "3":
-            # Plan a student's semester
-            student_name = input("Enter student name: ")
-            print(f"\n--- Planning for {student_name} ---")
-            
-            # creating a new plan for the student
-            plan = Plan(catalogue, graph)
-            year = input(
-                "Enter the semester/year name (e.g., Year 1, Semester 1): "
-            )
-            plan.add_semester(year)
-                
-            while True:
-                print(f"\nAvailable modules to add to {year}:")
-                # Print the catalogue codes
-                print(", ".join(catalogue.keys()))
-                
-                mod_to_add = input("Enter module code to add (or type \"done\"):")
-                
-                if mod_to_add.lower() == "done":
-                    break
-                
-                # Requesting validation from core engine and add it
-                error = plan.check_add_module(year, mod_to_add)
-                if error:
-                    print(error)  # Print the error returned by core.py.
-                else:
-                    print(f"Success: Added {mod_to_add} to {year}.")
-                    print(f"Current Credits: {plan.get_credits(year)}")
-                    
+            prereq = input("Enter the Prerequisite module code: ")
+            dependent = input("Enter the Dependent module code (unlocked by prerequisite): ")
+            error = create_prerequisite(catalogue, graph, prereq, dependent)
+            if error:
+                print(f"Error: {error}")
+            else:
+                unsaved = True
+                print("Success: prerequisite added.")
+       
         elif choice == "4":
-            # Save the data
-            # We need to convert our Module objects back to dicts for JSON
-            module_dicts = [mod.to_dict() for mod in catalogue.values()]
-            data["modules"] = module_dicts
-            repo.save(data)
-            print("Success: Catalogue saved to data.json.")
-            
+            student, error = create_student(students, input("Enter student name: "))
+            if error:
+                print(f"Error: {error}")
+            else:
+                unsaved = True
+                print(f"Success: Added {student.student_name} as {student.student_id}.")
+       
         elif choice == "5":
+            if not students:
+                print("No students yet.")
+            for student in students.values():
+                show_student(student, catalogue)
+
+        elif choice == "6":
+            student = pick_student(students)
+            if student is None:
+               continue
+            print("Which semester?")
+            semester = pick_semester()
+            if semester is None:
+               continue
+            while True:
+                print(f"\nPick a module for {student.student_name} in {semester}:")
+                code = pick_module(catalogue)
+                if code is None:
+                  break
+            error = assign_module(student, catalogue, graph, semester, code)
+            if error:
+                print(error)
+            else:
+                   unsaved = True
+                   total = semester_credits(student, catalogue, semester)
+                   print(f"Success: Added {code} to {semester}. Current credits: {total}")
+            show_student(student, catalogue)
+       
+       
+        elif choice == "7":
+            student = pick_student(students)
+            if student is None:
+                continue
+            print("Which module has the student completed?")
+            code = pick_module(catalogue)
+            if code is None:
+                continue
+            error = complete_module(student, catalogue, code)
+            if error:
+              print(f"Error: {error}")
+            else:
+               unsaved = True
+               print(f"Success: {code} marked as completed.")
+    
+       
+        elif choice == "8":
+            export_state(data, catalogue, graph, students)
+            repo.save(data)
+            unsaved = False
+            print("Success: data saved to data.json.")
+       
+        elif choice == "9":
+            if unsaved and input("You have unsaved changes. Save first? (y/n): ").strip().lower() == "y":
+                export_state(data, catalogue, graph, students)
+                repo.save(data)
+                print("Success: data saved to data.json.")
             print("Goodbye!")
             break
-        
+       
         else:
-            print("Invalid choice. Please select 1-5.")
+            print("Invalid choice. Please select 1-9.")
             
 if __name__ == "__main__":
     main()
+    
