@@ -107,7 +107,7 @@ class PrerequisiteGraph:
         self.dependents: dict[str, list[str]] = {}
         
     def add_module(self,code: str) -> None:
-        """This will ensure the module exists as a node, even with no edges yet."""
+        """This will ensure the module exists."""
         self.dependents.setdefault(code, [])  
        
     def add_prerequisite(self, prerequisite: str, dependent: str) -> None:
@@ -118,19 +118,16 @@ class PrerequisiteGraph:
             self.dependents[prerequisite].append(dependent)
         
     def dependents_of(self, code: str) -> list[str]:
-        """This will return the modules that list 'code' as a prerequisite."""
         return self.dependents.get(code, [])
        
     def prerequisites_of(self, code: str) -> list[str]:
-        """Return the modules that must be completed before 'code'."""
+        """mentions the modules that must be completed before."""
         return [pre for pre, deps in self.dependents.items() if code in deps]
     
     def edges(self) -> list[list[str]]:
-        """Return every rule as a [prerequisite, dependent] pair (for saving)."""
         return [[pre, dep] for pre, deps in self.dependents.items() for dep in deps]
    
     def remove_module(self, code: str) -> None:
-        """Remove a module node and every rule that mentions it."""
         self.dependents.pop(code, None)
         for deps in self.dependents.values():
             if code in deps:
@@ -138,17 +135,13 @@ class PrerequisiteGraph:
     
 
 def kahn_topological_sort(graph: PrerequisiteGraph) -> list[str] | None:
-    """" Using Kahn's algorithm, this will repeatedly take a module whose 
-    prerequisite have all been taken, then release it's dependents. Altenaticely,if all modules is done then
-    the ordering is valid.
-    """
+    """" Using Kahn's algorithm,if all modules is done then the ordering is valid."""
     
     in_degree: dict[str, int] = {code: 0 for code in graph.dependents}            
     for dependents in graph.dependents.values():
         for dependent in dependents:
             in_degree[dependent] += 1
             
-   # modules with no prerequisites will be taken.
     ready = deque(code for code in in_degree if in_degree[code] == 0) 
             
     order: list[str] = []                  
@@ -167,7 +160,7 @@ def kahn_topological_sort(graph: PrerequisiteGraph) -> list[str] | None:
 
 class Plan:
     """This class acts as the rule engine.
-    It prevents overloading credits and ensuring prerequisites are repected.
+    It prevents overloading credits and ensuring prerequisites are respected.
     """
    
     def __init__(
@@ -178,16 +171,10 @@ class Plan:
     credit_cap: int = 120
     ) -> None:
         
-     """ This will set up the plan with the module catalogue, prerequisite rules,
-     the student's past completed modules, and the maximun credits allowed.
-     """
-    
      self.catalogue = catalogue
      self.graph = graph
      self.credit_cap = credit_cap
     
-    
-    # A dictionary mapping a semester name to a list of module codes scheduled in it.
      self.schedule: dict[str, list[str]] = {}
     
     # We need to track what the student has passed to check prerequisites, It will be empty for a new plan
@@ -205,8 +192,6 @@ class Plan:
         return plan
    
     def add_semester(self, semester_name: str) -> None:
-        """ This creates an empty semester in the schedule."""
-   
         if semester_name not in self.schedule:
             self.schedule[semester_name] = []
         
@@ -243,7 +228,6 @@ class Plan:
                  f"credit cap for Year {year}."
             )
        
-        # A prerequisite counts if it is completed.
         done = set(self.completed_modules)
         this_year = semester_year(semester_name)
         for name, codes in self.schedule.items():
@@ -256,12 +240,10 @@ class Plan:
                     f"Error: {module_code} requires {prereq_code}, "
                     "which is not completed or planned in an earlier year."
                 )
-
         self.schedule[semester_name].append(module_code)
         return None
        
-    
-# The semesters a student can be planned into (used by the GUI dropdown and the CLI list).
+
 SEMESTER_NAMES = [f"Year {y} Semester {s}" for y in (1, 2, 3) for s in (1, 2)]
     
 LEVEL_4 = ["CSC10083", "CSC10084", "CSC10085", "CSC10086", "CSC10087"]
@@ -269,7 +251,6 @@ LEVEL_5 = ["CSC20109", "CSC20097", "CSC20101", "CSC20099", "CSC20079"]
 LEVEL_6 = ["CSC30091", "CSC30105", "CSC30099", "CSC30103", "CSC30095", "CSC30101"]
 
 def year_of_module(module_code: str) -> int | None:
-   """ determins the year from the module code."""
    digit = module_code[3:4]
    if digit in ("1", "2", "3"):
        return int(digit)     
@@ -294,8 +275,7 @@ def suggest_plan(
     year: int | None = None,
     credit_cap: int = 120,
 ) -> tuple[dict[str, list[str]], list[str]]:
-    """Suggest modules in a valid prerequisite order."""
-
+  
     plan: dict[str, list[str]] = {name: [] for name in SEMESTER_NAMES}
     order = kahn_topological_sort(graph)
     if order is None:
@@ -335,19 +315,34 @@ def suggest_plan(
     return plan, waiting
 
 
-
 def apply_year_plan(student: Student, plan: dict[str, list[str]], year: int) -> None:
-    """Swap in the suggested modules for one year, leaving other years alone."""
-    for semester in list(student.schedule):
-        if semester_year(semester) == year:
-            del student.schedule[semester]
+    clear_plan(student, year)
     for semester, codes in plan.items():
         if codes and semester_year(semester) == year:
             student.schedule[semester] = codes
 
+def remove_from_plan(student: Student, module_code: str) -> str | None:
+    """Remove a module added by mistake"""
+    for semester in list(student.schedule):
+        codes = student.schedule[semester]
+        if module_code in codes:
+            codes.remove(module_code)
+            if not codes:
+                del student.schedule[semester] 
+            return None
+    return f"{module_code} is not in this student's plan."
+
+
+def clear_plan(student: Student, year: int | None = None) -> None:
+    """Option to clear a student's plan."""
+    if year is None:
+        student.schedule.clear()
+        return
+    for semester in list(student.schedule):
+        if semester_year(semester) == year:
+            del student.schedule[semester]
 
 def describe_plan(plan: dict[str, list[str]], catalogue: dict[str, Module]) -> list[str]:
-    """Turn a plan into readable lines, one per semester, with credit totals."""
     lines = []
     for semester, codes in plan.items():
         if codes:
@@ -356,9 +351,6 @@ def describe_plan(plan: dict[str, list[str]], catalogue: dict[str, Module]) -> l
     return lines
 
 def default_prerequisites() -> list[list[str]]:
-    """Starting rules: every Level 4 module unlocks every Level 5 module,
-    and every Level 5 module unlocks every Level 6 module."""
- 
     pairs = [[a, b] for a in LEVEL_4 for b in LEVEL_5]
     pairs += [[a, b] for a in LEVEL_5 for b in LEVEL_6]
     return pairs
@@ -405,7 +397,6 @@ def create_module(
     credits_text: str,
     semester: str
 ) -> str | None:
-    """Validate the raw text from a form or prompt and add the module."""
     code = code.strip().upper()
     title = title.strip()
     if not code or not title:
@@ -430,7 +421,6 @@ def create_prerequisite(
     prerequisite: str,
     dependent: str,
 ) -> str | None:
-    """Add a prerequisite rule, refusing anything that would create a cycle."""
     prerequisite = prerequisite.strip().upper()
     dependent = dependent.strip().upper()
     if prerequisite not in catalogue or dependent not in catalogue:
@@ -462,7 +452,6 @@ def create_student(
     students[student_id] = student
     return student, None
 
-
 def assign_module(
     student: Student,
     catalogue: dict[str, Module],
@@ -478,7 +467,6 @@ def assign_module(
     plan.add_semester(semester)
     return plan.check_add_module(semester, module_code)
 
-
 def complete_module(
     student: Student, catalogue: dict[str, Module], module_code: str
 ) -> str | None:
@@ -488,27 +476,23 @@ def complete_module(
     if module_code in student.completed_modules:
         return f"{module_code} is already marked as completed."
     student.completed_modules.append(module_code)
+    remove_from_plan(student, module_code)
     return None
-
 
 def semester_credits(
     student: Student, catalogue: dict[str, Module], semester: str
 ) -> int:
-    """Total credits a student has planned in one semester."""
     return sum(
         catalogue[code].module_credit for code in student.schedule.get(semester.strip(), [])
     )
 
-
 def students_using(students: dict[str, Student], module_code: str) -> list[Student]:
-    """Students who have this module planned or completed."""
-    return [
+     return [
         s
         for s in students.values()
         if module_code in s.completed_modules
         or any(module_code in codes for codes in s.schedule.values())
     ]
-
 
 def delete_module(
     catalogue: dict[str, Module],

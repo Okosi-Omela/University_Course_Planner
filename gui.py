@@ -1,6 +1,4 @@
-"""Working on the Tkinter graphical front end.
-This will include widgets, button callsback to core function
-display results"""
+"""Working on the Tkinter graphical front end."""
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -22,7 +20,9 @@ from core import (
     suggest_plan,
     apply_year_plan,
     describe_plan,
-    semester_year
+    semester_year,
+    clear_plan,
+    remove_from_plan
 )
 
 class CoursePlannerApp:
@@ -33,18 +33,17 @@ class CoursePlannerApp:
         self.root.title("University Course Planner")
         self.root.geometry("1100x720")
         
-        
-        # The core state. build_state also seeds the default prerequisite rules.
+        # The core state.
         self.repo = Repository("data.json")
         self.data = self.repo.load()
         self.catalogue, self.graph, self.students = build_state(self.data)
-        
-        # Lists that mirror what the Combobox / Listboxes display, in the same order.
+                
         self.student_list: list[Student] = []
         self.planner_codes: list[str] = []
         self.catalogue_codes: list[str] = []
+        self.assigned_codes: list[str] = []
         
-       # True when there are changes that have not been written to data.json yet.
+       # should be True when there are changes that have not been written to data.json yet.
         self.unsaved = False
                 
         # Building the UI
@@ -76,9 +75,7 @@ class CoursePlannerApp:
         self.notebook.add(self.tab_save, text="Save")
         self.build_save_tab()
         
-        # Referesh the students overvuew when tabs are switched
-        self.notebook.bind("<<NotebookTabChanged>>", lambda event: self.refresh_overview())
-     
+          
     def build_catalogue_tab(self) -> None:
         """Building widgets for adding or deleting modules."""
         tab = self.tab_catalogue
@@ -138,7 +135,6 @@ class CoursePlannerApp:
         tk.Label(tab, text="Select a module:", font=("Arial", 10, "bold")).grid(
             row=4, column=0, columnspan=3, pady=(10, 0)
        )
-        # exportselection=False keeps the highlight when you click into other widgets
         self.listbox_planner = tk.Listbox(tab, width=70, height=7, exportselection=False)
         self.listbox_planner.grid(row=5, column=0, columnspan=3, padx=20, pady=5)
        
@@ -162,12 +158,18 @@ class CoursePlannerApp:
         )
         self.listbox_assigned = tk.Listbox(tab, width=70, height=7, exportselection=False)
         self.listbox_assigned.grid(row=9, column=0, columnspan=3, padx=20, pady=5)
-
+        plan_buttons = tk.Frame(tab)
+        plan_buttons.grid(row=10, column=0, columnspan=3, pady=5)
+        tk.Button(plan_buttons, text="Remove Selected", command=self.remove_selected_from_plan).pack(side="left", padx=5)
+        tk.Button(plan_buttons, text="Clear Year Plan", command=lambda:self.clear_student_plan(False)).pack(side="left", padx=5)
+        tk.Button(plan_buttons, text="Clear All Plans", command=lambda:self.clear_student_plan(True)).pack(side="left", padx=5) 
+  
+      
         self.refresh_students()
         self.refresh_planner_list()      
    
     def build_students_tab(self) -> None:
-        """A read-only table of every student and what they have been given."""
+        """A read-only table of every student and modules assigned to them"""
         tab = self.tab_students
         tk.Label(tab, text="All Students", font=("Arial", 12, "bold")).pack(pady=10)
         self.label_student_count = tk.Label(tab, text="", fg="grey")
@@ -247,16 +249,19 @@ class CoursePlannerApp:
         ]
 
     def refresh_assigned_list(self) -> None:
-        """Show the selected student's completed and planned modules."""
+        """Show a selected student's completed and planned modules."""
         self.listbox_assigned.delete(0, tk.END)
+        self.assigned_codes = []
         student = self.selected_student()
         if student is None:
             return
         for code in student.completed_modules:
             self.listbox_assigned.insert(tk.END, f"Completed: {self.module_label(code)}")
+            self.assigned_codes.append((code))
         for semester, codes in student.schedule.items():
             for code in codes:
                 self.listbox_assigned.insert(tk.END, f"{semester}: {self.module_label(code)}")
+                self.assigned_codes.append(( code))
 
     def refresh_overview(self) -> None:
         """Rebuild the Students table from the current data."""
@@ -392,7 +397,27 @@ class CoursePlannerApp:
         self.label_plan_status.config(text=f"Year {year} plan applied for {student.student_name}")
         self.refresh_assigned_list()
        
+    def remove_selected_from_plan(self) -> None:
+        """Remove the selected module from the selected student's plan."""
+        student = self.selected_student()
+        selection = self.listbox_assigned.curselection()
+        if not student or not selection:
+            return
+        error = remove_from_plan(student, self.assigned_codes[selection[0]])
+        if error: 
+            messagebox.showwarning("Cannot remove", error)
+            return
+        self.unsaved = True
+        self.refresh_assigned_list()
 
+    def clear_student_plan(self, whole_plan: bool) -> None:
+        student = self.selected_student()
+        selection = self.listbox_assigned.curselection()
+        year = None if whole_plan else semester_year(self.combo_semester.get())
+        if student and messagebox.askyesno("Confirm", f"Clear this plan for {student.student_name}?"):
+            clear_plan(student, year)
+        self.unsaved = True
+        self.refresh_assigned_list()
     
     def mark_completed(self) -> None:
         """Mark the selected module as completed for the selected student."""
