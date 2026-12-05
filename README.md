@@ -25,6 +25,9 @@ This application is modelled specifically around the standard framework.
 **Command Line Interface (CLI):** A fast terminal-based alternative for power users.
 **Year filter:** When planning a semester, only modules for that year are shown.
 **No Duplicates:** A module cannot be added to a student's plan twice.
+**Suggest a Plan:** Suggest modules for one year at a time in a valid prerequisite order.
+**Remove from Plan:** Remove one module / Clear one year plan / clear a student whole plan.
+**Completed modules leave the Plan:** Marking a module as completed removes it from the student's plan automatically. 
 
 
 ## Architecture
