@@ -75,7 +75,9 @@ class CoursePlannerApp:
         self.tab_save = tk.Frame(self.notebook)
         self.notebook.add(self.tab_save, text="Save")
         self.build_save_tab()
-        
+
+        # student tables refereshes after switching tab
+        self.notebook.bind("<<NotebookTabChanged>>", lambda event: self.refresh_overview())
           
     def build_catalogue_tab(self) -> None:
         """Building widgets for adding or deleting modules."""
