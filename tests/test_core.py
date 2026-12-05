@@ -15,7 +15,9 @@ from core import (
     assign_module,
     complete_module,
     delete_module,
-    suggest_plan
+    suggest_plan,
+    remove_from_plan,
+    clear_plan
 )
 
 
@@ -305,7 +307,30 @@ def test_suggest_plan_skips_completed_modules():
 
     assert plan["Year 1 Semester 1"] == ["CSC10002"]
 
+def test_remove_from_plan_takes_the_module_out():
+    student = Student("S0001", "Ama Mensah")
+    student.schedule = {"Year 1 Semester 1": ["CSC10001", "CSC10002"]}
+    assert remove_from_plan(student, "CSC10001") is None
+    assert student.schedule == {"Year 1 Semester 1": ["CSC10002"]}
+    # Removing something that is not planned gives an error message
+    assert remove_from_plan(student, "CSC99999") is not None
 
+def test_clear_plan_for_one_year_keeps_the_others():
+    student = Student("S0001", "Ama Mensah")
+    student.schedule = {
+        "Year 1 Semester 1": ["CSC10001"],
+        "Year 2 Semester 1": ["CSC20001"],
+    }
+    clear_plan(student, 1)
+    assert student.schedule == {"Year 2 Semester 1": ["CSC20001"]}
+    clear_plan(student)
+    assert student.schedule == {}
 
-
+def test_completing_a_module_removes_it_from_the_plan():
+    catalogue = {"CSC10001": Module("CSC10001", "Test", 30, "1")}
+    student = Student("S0001", "Ama Mensah")
+    student.schedule = {"Year 1 Semester 1": ["CSC10001"]}
+    complete_module(student, catalogue, "CSC10001")
+    assert student.completed_modules == ["CSC10001"]
+    assert student.schedule == {}
 

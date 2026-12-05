@@ -8,7 +8,9 @@ Working mechanism
 6. Assign modules to a student
 7. Mark a module as completed for a student
 8. Save data
-9. Quit
+9. Suggest a study plan for a student
+10. Remove from a plan
+11. Quit
 The cli.py collects input from the user, calls the core functions, prints results.
 """
 
@@ -28,7 +30,9 @@ from core import (
     modules_for_semester,
     suggest_plan,
     apply_year_plan,
-    describe_plan
+    describe_plan,
+    remove_from_plan,
+    clear_plan
 )   
     
 def show_menu() -> None:
@@ -43,7 +47,8 @@ def show_menu() -> None:
     print("7. Mark a Module as Completed")
     print("8. Save Data")
     print("9. Suggest a Study Plan")
-    print("10. Quit")
+    print("10. Remove from a Plan")
+    print("11. Quit")
 
     
 def pick_from_list(name: str, items: list[str]) -> int | None:
@@ -110,7 +115,7 @@ def main() -> None:
             
     while True:
         show_menu()
-        choice = input("Select an option (1 - 10): ")
+        choice = input("Select an option (1 - 11): ")
         
         if choice == "1":
             code = input("Enter module code (e.g., CSC10087): ")
@@ -238,8 +243,23 @@ def main() -> None:
             else:
                 print("Cancelled. The student's plan has not changed.")
 
-         
         elif choice == "10":
+            student = pick_student(students)
+            if student is None:
+                continue
+            planned = [code for codes in student.schedule.values() for code in codes]
+            print("What do you want to remove")
+            index = pick_from_list("planned modules", planned + ["Clear the plan"])
+            if index is None:
+                continue
+            if index == len(planned):
+                clear_plan(student)
+            else:
+                remove_from_plan(student, planned[index])
+            unsaved = True
+            show_student(student, catalogue)
+            
+        elif choice == "11":
             if unsaved and input("You have unsaved changes. Save first? (y/n): ").strip().lower() == "y":
                 save_all(repo, data, catalogue, graph, students)
             print("Goodbye!")

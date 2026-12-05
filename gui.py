@@ -1,9 +1,8 @@
-"""Working on the Tkinter graphical front end.
-This will include widgets, button callsback to core function
-display results"""
+"""Working on the Tkinter graphical front end."""
 
 import tkinter as tk
 from tkinter import messagebox, ttk
+import textwrap
 
 from core import (
     SEMESTER_NAMES,
@@ -22,7 +21,9 @@ from core import (
     suggest_plan,
     apply_year_plan,
     describe_plan,
-    semester_year
+    semester_year,
+    clear_plan,
+    remove_from_plan
 )
 
 class CoursePlannerApp:
@@ -33,18 +34,17 @@ class CoursePlannerApp:
         self.root.title("University Course Planner")
         self.root.geometry("1100x720")
         
-        
-        # The core state. build_state also seeds the default prerequisite rules.
+        # The core state.
         self.repo = Repository("data.json")
         self.data = self.repo.load()
         self.catalogue, self.graph, self.students = build_state(self.data)
-        
-        # Lists that mirror what the Combobox / Listboxes display, in the same order.
+                
         self.student_list: list[Student] = []
         self.planner_codes: list[str] = []
         self.catalogue_codes: list[str] = []
+        self.assigned_codes: list[str] = []
         
-       # True when there are changes that have not been written to data.json yet.
+       # should be True when there are changes that have not been written to data.json yet.
         self.unsaved = False
                 
         # Building the UI
@@ -76,9 +76,7 @@ class CoursePlannerApp:
         self.notebook.add(self.tab_save, text="Save")
         self.build_save_tab()
         
-        # Referesh the students overvuew when tabs are switched
-        self.notebook.bind("<<NotebookTabChanged>>", lambda event: self.refresh_overview())
-     
+          
     def build_catalogue_tab(self) -> None:
         """Building widgets for adding or deleting modules."""
         tab = self.tab_catalogue
@@ -138,7 +136,6 @@ class CoursePlannerApp:
         tk.Label(tab, text="Select a module:", font=("Arial", 10, "bold")).grid(
             row=4, column=0, columnspan=3, pady=(10, 0)
        )
-        # exportselection=False keeps the highlight when you click into other widgets
         self.listbox_planner = tk.Listbox(tab, width=70, height=7, exportselection=False)
         self.listbox_planner.grid(row=5, column=0, columnspan=3, padx=20, pady=5)
        
@@ -162,123 +159,110 @@ class CoursePlannerApp:
         )
         self.listbox_assigned = tk.Listbox(tab, width=70, height=7, exportselection=False)
         self.listbox_assigned.grid(row=9, column=0, columnspan=3, padx=20, pady=5)
-
+        plan_buttons = tk.Frame(tab)
+        plan_buttons.grid(row=10, column=0, columnspan=3, pady=5)
+        tk.Button(plan_buttons, text="Remove Selected", command=self.remove_selected_from_plan).pack(side="left", padx=5)
+        tk.Button(plan_buttons, text="Clear Year Plan", command=lambda:self.clear_student_plan(False)).pack(side="left", padx=5)
+        tk.Button(plan_buttons, text="Clear All Plans", command=lambda:self.clear_student_plan(True)).pack(side="left", padx=5) 
+  
+      
         self.refresh_students()
         self.refresh_planner_list()      
    
     def build_students_tab(self) -> None:
-        """A read-only table of every student and what they have been given."""
+        """A read-only table of every student and modules assigned to them"""
         tab = self.tab_students
         tk.Label(tab, text="All Students", font=("Arial", 12, "bold")).pack(pady=10)
         self.label_student_count = tk.Label(tab, text="", fg="grey")
         self.label_student_count.pack()
 
-        frame = tk.Frame(tab)
-        frame.pack(fill="both", expand=True, padx=10, pady=10)
-
-        columns = {
-            "id": ("ID", 45),
-            "name": ("Name", 120),
-            "completed": ("Completed modules", 200),
-            "planned": ("Planned modules", 720),
-        }
-        self.tree_students = ttk.Treeview(frame, columns=list(columns), show="headings")
-        for key, (heading, width) in columns.items():
+        columns = [("id", "ID", 45), ("name", "Name", 120), ("completed", "Completed modules", 280), ("planned", "Planned modules", 720)]
+        self.tree_students = ttk.Treeview(tab, columns=[c[0] for c in columns], show="headings")
+        for key, heading, width in columns:
             self.tree_students.heading(key, text=heading)
             self.tree_students.column(key, width=width, anchor="w", stretch=(key == "planned"))
 
-        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=self.tree_students.yview)
-        self.tree_students.configure(yscrollcommand=scrollbar.set)
-        self.tree_students.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-
+        self.tree_students.pack(fill="both", expand=True, padx=10, pady=10)
         self.refresh_overview()     
     
     def build_save_tab(self) -> None:
-        """Building widgets for saving data."""
-       
         save_btn = tk.Button(
-            self.tab_save,
-            text="SAVE ALL DATA",
-            command=self.save_data,
-            font=("Arial",14, "bold"),
-            bg="lightgreen",
-            activebackground="green"
+        self.tab_save,
+        text="SAVE ALL DATA",
+        command=self.save_data,
+        font=("Arial",14, "bold"),
+        bg="lightgreen",
+        activebackground="green"
         )
         save_btn.pack(fill="both", expand=False, padx=10, pady=10)
     
     def module_label(self, code: str) -> str:
-        """Readable text for a module code."""
         mod = self.catalogue.get(code)
         if mod is None:
             return code
         return f"{code} - {mod.module_title} ({mod.module_credit} credits)"
 
     def selected_student(self) -> Student | None:
-        """The student chosen in the Combobox, or None."""
         index = self.combo_student.current()  # -1 when nothing is selected
         return self.student_list[index] if index >= 0 else None
 
     def selected_module_code(self) -> str | None:
-        """The module code chosen in the planner Listbox, or None."""
         selection = self.listbox_planner.curselection()
         return self.planner_codes[selection[0]] if selection else None
  
    
     def refresh_catalogue_list(self) -> None:
-        """Updating the Listbox to show all the current modules."""
         self.listbox_catalogue.delete(0, tk.END)
         self.catalogue_codes = list(self.catalogue)
         for code in self.catalogue_codes:
             self.listbox_catalogue.insert(tk.END, self.module_label(code)) 
             
     def refresh_planner_list(self) -> None:
-        """Update the planner's module Listbox (called whenever the catalogue changes)."""
         self.listbox_planner.delete(0, tk.END)
         self.planner_codes = modules_for_semester(self.catalogue, self.combo_semester.get())
         for code in self.planner_codes:
             self.listbox_planner.insert(tk.END, self.module_label(code))
 
     def refresh_students(self) -> None:
-        """Update the student Combobox."""
         self.student_list = list(self.students.values())
         self.combo_student["values"] = [
             f"{s.student_id} - {s.student_name}" for s in self.student_list
         ]
 
     def refresh_assigned_list(self) -> None:
-        """Show the selected student's completed and planned modules."""
+        """will show a selected student's completed and planned modules."""
         self.listbox_assigned.delete(0, tk.END)
+        self.assigned_codes = []
         student = self.selected_student()
         if student is None:
             return
         for code in student.completed_modules:
             self.listbox_assigned.insert(tk.END, f"Completed: {self.module_label(code)}")
+            self.assigned_codes.append((code))
         for semester, codes in student.schedule.items():
             for code in codes:
                 self.listbox_assigned.insert(tk.END, f"{semester}: {self.module_label(code)}")
+                self.assigned_codes.append(( code))
 
     def refresh_overview(self) -> None:
-        """Rebuild the Students table from the current data."""
         self.tree_students.delete(*self.tree_students.get_children())
+        most_lines = 1
         for student in self.students.values():
-            completed = ", ".join(student.completed_modules) or "-"
-            planned = (
-                "; ".join(
-                    f"{semester}: {', '.join(codes)}"
-                    for semester, codes in student.schedule.items()
-                    if codes
-                )
-                or "-"
-            )
+            completed = textwrap.fill(", ".join(student.completed_modules), width=40) or "-"
+            planned = "\n".join(
+                f"{semester}: {', '.join(codes)}"
+                for semester, codes in student.schedule.items()
+                if codes
+            ) or "-"
+            most_lines = max(most_lines, completed.count("\n") + 1, planned.count("\n") + 1)
             self.tree_students.insert(
                 "", tk.END, values=(student.student_id, student.student_name, completed, planned)
             )
+        ttk.Style().configure("Treeview", rowheight=20 * most_lines)
         self.label_student_count.config(text=f"{len(self.students)} student(s)")
 
     
     def add_module(self) -> None:
-        """Add a module to the catalogue from the entry boxes."""
         error = create_module(
             self.catalogue,
             self.graph,
@@ -296,11 +280,10 @@ class CoursePlannerApp:
             entry.delete(0, tk.END)
         self.unsaved = True
         self.refresh_catalogue_list()
-        self.refresh_planner_list()  # so the new module appears on the Planner tab
+        self.refresh_planner_list()  
         messagebox.showinfo("Success", f"Added {code} to catalogue.")
 
     def delete_selected_module(self) -> None:
-        """Delete the module selected in the catalogue list (after confirming)."""
         selection = self.listbox_catalogue.curselection()
         if not selection:
             messagebox.showwarning("No module", "Select a module to delete.")
@@ -328,7 +311,6 @@ class CoursePlannerApp:
         self.refresh_assigned_list()
 
     def add_student(self) -> None:
-        """Add a new student and select them."""
         student, error = create_student(self.students, self.entry_student.get())
         if error:
             messagebox.showerror("Cannot add student", error)
@@ -342,7 +324,6 @@ class CoursePlannerApp:
 
        
     def add_to_plan(self) -> None:
-        """Assign the selected module to the selected student."""
         student = self.selected_student()
         if student is None:
             messagebox.showwarning("No student", "Choose or add a student first.")
@@ -366,14 +347,14 @@ class CoursePlannerApp:
         self.refresh_assigned_list()
 
     def suggest_student_plan(self) -> None:
-        """Show a suggested plan for the selected student and apply it if the advisor agrees."""
+        """Show a suggested plan for the selected student"""
         student = self.selected_student()
         if student is None:
             messagebox.showwarning("No student", "Choose or add a student first.")
             return
         year = semester_year(self.combo_semester.get())
 
-        plan, left_over = suggest_plan(student, self.catalogue, self.graph)
+        plan, left_over = suggest_plan(student, self.catalogue, self.graph, year)
         lines = describe_plan(plan, self.catalogue)
         if not lines:
             messagebox.showinfo("Nothing to suggest", f"No Year {year}modules can be planned for this student."
@@ -385,17 +366,36 @@ class CoursePlannerApp:
             message += "\n\nDid not fit: "+", ".join(left_over)
             message += f"\n\nReplace this student's Year {year} plan with it? "
 
-        if not messagebox.askyesno("Suggested Year {year} plan", message):
+        if not messagebox.askyesno(f"Suggested Year {year} plan", message):
             return
         apply_year_plan(student, plan, year)
         self.unsaved = True
         self.label_plan_status.config(text=f"Year {year} plan applied for {student.student_name}")
         self.refresh_assigned_list()
        
+    def remove_selected_from_plan(self) -> None:
+        """Remove the selected module from the selected student's plan."""
+        student = self.selected_student()
+        selection = self.listbox_assigned.curselection()
+        if not student or not selection:
+            return
+        error = remove_from_plan(student, self.assigned_codes[selection[0]])
+        if error: 
+            messagebox.showwarning("Cannot remove", error)
+            return
+        self.unsaved = True
+        self.refresh_assigned_list()
 
+    def clear_student_plan(self, whole_plan: bool) -> None:
+        student = self.selected_student()
+        selection = self.listbox_assigned.curselection()
+        year = None if whole_plan else semester_year(self.combo_semester.get())
+        if student and messagebox.askyesno("Confirm", f"Clear this plan for {student.student_name}?"):
+            clear_plan(student, year)
+        self.unsaved = True
+        self.refresh_assigned_list()
     
     def mark_completed(self) -> None:
-        """Mark the selected module as completed for the selected student."""
         student = self.selected_student()
         if student is None:
             messagebox.showwarning("No student", "Choose or add a student first.")
@@ -414,23 +414,20 @@ class CoursePlannerApp:
         self.refresh_assigned_list()
       
     def save_data(self) -> None:
-        """Saves the module, prerequisites and students to JSON"""
         export_state(self.data, self.catalogue, self.graph, self.students)
         self.repo.save(self.data)
         self.unsaved = False
         messagebox.showinfo("Saved!","Successful! Data is saved")
     
     def on_close(self) -> None:
-        """Offer to save before the window closes if there are unsaved changes."""
         if self.unsaved:
             answer = messagebox.askyesnocancel("Unsaved changes", "Save changes before closing?")
             if answer is None:  # Cancel: stay open
-                return
+               return
             if answer:
                 self.save_data()
         self.root.destroy()
-        
-        
+
 if __name__ == "__main__":
     root =  tk.Tk()
     app = CoursePlannerApp(root)
