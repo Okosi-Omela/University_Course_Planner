@@ -426,7 +426,7 @@ class CoursePlannerApp:
     def on_close(self) -> None:
         if self.unsaved:
             answer = messagebox.askyesnocancel("Unsaved changes", "Save changes before closing?")
-            if answer is None:  # Cancel: stay open
+            if answer is None:  
                return
             if answer:
                 self.save_data()

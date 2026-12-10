@@ -49,12 +49,6 @@
       "semester": "Semester 2"
     },
     {
-      "module_code": "CSC20099",
-      "module_title": "Selected Topics in Computer Science",
-      "module_credit": 15,
-      "semester": "Semester 1"
-    },
-    {
       "module_code": "CSC20079",
       "module_title": "Compututer Graphics and Animation",
       "module_credit": 15,
@@ -95,6 +89,42 @@
       "module_title": "Cybersecurity and Applications",
       "module_credit": 30,
       "semester": "Semester 2"
+    },
+    {
+      "module_code": "DSD10004",
+      "module_title": "tESTING THE APP",
+      "module_credit": 15,
+      "semester": "1"
+    },
+    {
+      "module_code": "KSK100009",
+      "module_title": "ESTING 2",
+      "module_credit": 30,
+      "semester": "2"
+    },
+    {
+      "module_code": "WSW20001",
+      "module_title": "trail 2",
+      "module_credit": 15,
+      "semester": "2"
+    },
+    {
+      "module_code": "YSY10002",
+      "module_title": "CHECKIN",
+      "module_credit": 30,
+      "semester": "1"
+    },
+    {
+      "module_code": "ASA100002",
+      "module_title": "TRAIN PHASE",
+      "module_credit": 30,
+      "semester": "1"
+    },
+    {
+      "module_code": "QSQ20003",
+      "module_title": "TEST TEST TEST",
+      "module_credit": 30,
+      "semester": "1"
     }
   ],
   "students": [
@@ -140,16 +170,23 @@
     {
       "student_id": "S004",
       "student_name": "Gracee Abel",
-      "completed_modules": [],
+      "completed_modules": [
+        "CSC10083",
+        "CSC10084",
+        "CSC10085",
+        "CSC10086",
+        "CSC10087"
+      ],
       "schedule": {
-        "Year 1 Semester 1": [
-          "CSC10083",
-          "CSC10084"
+        "Year 3 Semester 1": [],
+        "Year 2 Semester 1": [
+          "WSW20001",
+          "CSC20109",
+          "CSC20079"
         ],
-        "Year 1 Semester 2": [
-          "CSC10085",
-          "CSC10086",
-          "CSC10087"
+        "Year 2 Semester 2": [
+          "CSC20097",
+          "CSC20101"
         ]
       }
     },
@@ -163,7 +200,8 @@
         "Year 2 Semester 1": [],
         "Year 1 Semester 1": [
           "CSC10084"
-        ]
+        ],
+        "Year 3 Semester 1": []
       }
     },
     {
@@ -181,7 +219,6 @@
           "CSC20109",
           "CSC20097",
           "CSC20101",
-          "CSC20099",
           "CSC20079"
         ]
       }
@@ -204,8 +241,99 @@
         ],
         "Year 2 Semester 2": [
           "CSC20101",
-          "CSC20099",
           "CSC20079"
+        ]
+      }
+    },
+    {
+      "student_id": "S0008",
+      "student_name": "holly Bryan",
+      "completed_modules": [],
+      "schedule": {
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084"
+        ],
+        "Year 1 Semester 2": [
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ],
+        "Year 2 Semester 1": [
+          "WSW20001",
+          "CSC20109",
+          "CSC20079"
+        ],
+        "Year 2 Semester 2": [
+          "CSC20097",
+          "CSC20101"
+        ]
+      }
+    },
+    {
+      "student_id": "S0009",
+      "student_name": "ada LINK",
+      "completed_modules": [],
+      "schedule": {
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084",
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ],
+        "Year 3 Semester 1": []
+      }
+    },
+    {
+      "student_id": "S0010",
+      "student_name": "RIC RIC",
+      "completed_modules": [],
+      "schedule": {
+        "Year 2 Semester 2": [],
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084",
+          "CSC10085",
+          "CSC10086",
+          "CSC10087"
+        ]
+      }
+    },
+    {
+      "student_id": "S0011",
+      "student_name": "ISA ISA",
+      "completed_modules": [],
+      "schedule": {
+        "Year 2 Semester 1": [],
+        "Year 1 Semester 1": [
+          "CSC10083",
+          "CSC10084",
+          "CSC10085",
+          "CSC10087",
+          "DSD10004"
+        ]
+      }
+    },
+    {
+      "student_id": "S0012",
+      "student_name": "dan dan",
+      "completed_modules": [
+        "CSC10083",
+        "CSC10084",
+        "CSC10085",
+        "CSC10086",
+        "CSC10087"
+      ],
+      "schedule": {
+        "Year 2 Semester 1": [
+          "WSW20001",
+          "QSQ20003",
+          "CSC20079"
+        ],
+        "Year 2 Semester 2": [
+          "CSC20109",
+          "CSC20097"
         ]
       }
     }
@@ -225,10 +353,6 @@
     ],
     [
       "CSC10083",
-      "CSC20099"
-    ],
-    [
-      "CSC10083",
       "CSC20079"
     ],
     [
@@ -242,10 +366,6 @@
     [
       "CSC10084",
       "CSC20101"
-    ],
-    [
-      "CSC10084",
-      "CSC20099"
     ],
     [
       "CSC10084",
@@ -265,10 +385,6 @@
     ],
     [
       "CSC10085",
-      "CSC20099"
-    ],
-    [
-      "CSC10085",
       "CSC20079"
     ],
     [
@@ -285,10 +401,6 @@
     ],
     [
       "CSC10086",
-      "CSC20099"
-    ],
-    [
-      "CSC10086",
       "CSC20079"
     ],
     [
@@ -302,10 +414,6 @@
     [
       "CSC10087",
       "CSC20101"
-    ],
-    [
-      "CSC10087",
-      "CSC20099"
     ],
     [
       "CSC10087",
@@ -381,30 +489,6 @@
     ],
     [
       "CSC20101",
-      "CSC30101"
-    ],
-    [
-      "CSC20099",
-      "CSC30091"
-    ],
-    [
-      "CSC20099",
-      "CSC30105"
-    ],
-    [
-      "CSC20099",
-      "CSC30099"
-    ],
-    [
-      "CSC20099",
-      "CSC30103"
-    ],
-    [
-      "CSC20099",
-      "CSC30095"
-    ],
-    [
-      "CSC20099",
       "CSC30101"
     ],
     [

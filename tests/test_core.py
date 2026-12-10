@@ -103,13 +103,13 @@ def test_topological_sort_includes_every_module():
     
 def test_topological_sort_detects_cycles():
     graph = PrerequisiteGraph()
-    graph.add_prerequisite("CSC44101", "CSC44102")  # Create a cycle: B requires A, A requires B
-    graph.add_prerequisite("CSC44102", "CSC44103")   # C requires B
-    graph.add_prerequisite("CSC44103", "CSC44101")   # A requires C, completing the cycle
+    graph.add_prerequisite("CSC44101", "CSC44102")  
+    graph.add_prerequisite("CSC44102", "CSC44103")   
+    graph.add_prerequisite("CSC44103", "CSC44101")   
 
     order = kahn_topological_sort(graph)
 
-    assert order is None  # Should return None when a cycle is detected
+    assert order is None  
 
 
 def test_plan_blocks_module_without_prerequisites():
@@ -119,7 +119,7 @@ def test_plan_blocks_module_without_prerequisites():
     
     
     graph = PrerequisiteGraph()
-    #To take Web Technologies and Databases, the student must have passed Computational foundations
+    #To take Web Technologies and Databases module the student must have passed Computational foundations
     graph.add_prerequisite("CSC10087", "CSC20109")
     
     #A new plan with no completed module
@@ -185,7 +185,7 @@ def test_plan_enforces_credit_cap():
     assert error_1 is None
     assert plan.get_year_credits("Year 1") == 120
 
-    #Lets try to add another module that will exceed the required unit of 120, the spp should throw an error
+    #Lets try to add another module that will exceed the required unit of 120 the spp should throw an error
     m6 = Module("CSC10099", "Extra Module", 15, "Semester 2")
     plan.catalogue["CSC10099"] = m6
     error_2 = plan.check_add_module("Year 1", "CSC10099")
