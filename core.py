@@ -1,3 +1,5 @@
+# VsCode auto completed my code while I typed
+# Claude AI was used to debugg and review the codes
 """The Core logic of University Course Planner python application."""
 
 from __future__ import annotations
@@ -12,10 +14,10 @@ from typing import Any
 class Module:
    """ 
    attributes:  
-   module_code: A unique code to represent each module for example "CSC44102".
-   module_title: The title of the module for example "Foundations of Programming".
-   module_credit: The number of credits for the module.
-   semester: The semester in which the module is offered.
+   module_code: A unique code to represent each module for example "CSC44102"
+   module_title: The title of the module for example "Foundations of Programming"
+   module_credit: The number of credits for the module
+   semester: The semester in which the module is offered
    """
     
    module_code: str
@@ -79,7 +81,7 @@ class Student:
         )
         
 class Repository:
-    """This block loads and saves the whole planner state on a JSON file."""
+    """This block loads and savers the whole planner state on a JSON file."""
     
     def __init__(self, path: str = "data.json") -> None:
         self.path = Path(path)
@@ -334,7 +336,7 @@ def remove_from_plan(student: Student, module_code: str) -> str | None:
 
 
 def clear_plan(student: Student, year: int | None = None) -> None:
-    """Option to clear a student's plan."""
+    """Option to clear/delete a student's plan."""
     if year is None:
         student.schedule.clear()
         return
@@ -384,7 +386,7 @@ def export_state(
     graph: PrerequisiteGraph,
     students: dict[str, Student]
 ) -> None:
-    """Copy the in-memory state back into the data dict, ready for Repository.save."""
+    """Copy the in-memory state back into the data dict, ready for Repository.save """
     data["modules"] = [mod.to_dict() for mod in catalogue.values()]
     data["prerequisites"] = graph.edges()
     data["students"] = [stu.to_dict() for stu in students.values()]

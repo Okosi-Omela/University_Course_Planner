@@ -1,3 +1,5 @@
+# VsCode auto completed my code while I typed
+# Claude AI was used to debug and review the codes
 """This is the command line front end of the application, It asks the user for input
 Working mechanism
 1. Add module to catalogue
@@ -52,7 +54,7 @@ def show_menu() -> None:
 
     
 def pick_from_list(name: str, items: list[str]) -> int | None:
-    """Show a numbered list and return the chosen index, or None if cancelled."""
+    """Show a numbered list and return the chosen index or None if cancelled."""
     if not items:
         print(f"No {name} available yet.")
         return None
@@ -65,7 +67,7 @@ def pick_from_list(name: str, items: list[str]) -> int | None:
     return None
 
 def pick_student(students):
-    """Let the user choose a student. Returns a Student or None."""
+    """Let the user choose a student should returns a Student or None."""
     student_list = list(students.values())
     labels = [f"{s.student_id} - {s.student_name}" for s in student_list]
     index = pick_from_list("students", labels)

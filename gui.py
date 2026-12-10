@@ -1,3 +1,5 @@
+# VsCode auto completed my code while I typed
+# Claude AI was used to debugg and review the codes
 """Working on the Tkinter graphical front end."""
 
 import tkinter as tk
